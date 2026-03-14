@@ -1,0 +1,1471 @@
+{
+  "name": "AI_job_hunter_atutomation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -192
+      ],
+      "id": "3e3dc629-f5ab-420a-b209-abec8c1ea5bf",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "google_jobs",
+        "q": "AI Engineer \n remote",
+        "additionalFields": {
+          "output": "json"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApi",
+      "typeVersion": 1,
+      "position": [
+        224,
+        -192
+      ],
+      "id": "da5afacc-4189-4d10-b463-3c2a2ef22410",
+      "name": "Google_jobs search",
+      "credentials": {
+        "serpApi": {
+          "id": "Q37dOpscot4Peyo1",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        -176
+      ],
+      "id": "42d1ccda-cbf6-4578-bdc4-826e29a4a7a7",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst jobs = inputData.jobs_results;\n\nif (!jobs || !Array.isArray(jobs)) return [];\n\nreturn jobs.map(job => {\n  // 1. IMPROVED DESCRIPTION LOGIC (Matches the text you just got)\n  let fullDesc = job.description || job.snippet || \"\";\n  if (job.job_highlights && Array.isArray(job.job_highlights)) {\n    const highlights = job.job_highlights.map(h => `${h.title}:\\n• ${h.items?.join('\\n• ')}`).join('\\n\\n');\n    fullDesc = fullDesc.length < 100 ? highlights : `${fullDesc}\\n\\n--- HIGHLIGHTS ---\\n${highlights}`;\n  }\n\n  // 2. LOCATION & PACKAGE RECOVERY\n  // Looking at your output: \"Machine Learning/AI Engineer (LATAM Remote)\" \n  const loc = job.location || job.detected_extensions?.work_from_home ? \"Remote\" : \"Not Specified\";\n  \n  // Package Detection (Look for currency symbols or \"LPA\" or specific salary objects)\n  const salary = job.detected_extensions?.salary || \n                 job.extensions?.find(e => e.includes('₹') || e.includes('LPA') || e.includes('$') || e.includes('hour')) || \n                 \"Not Disclosed\";\n\n  return {\n    json: {\n      title: job.title || \"No Title\",\n      company: job.company_name || \"Unknown Company\",\n      location: loc,\n      package: salary,\n      posted_at: job.detected_extensions?.posted_at || job.extensions?.find(e => e.includes('day') || e.includes('hour')) || \"Recent\",\n      description: fullDesc,\n      apply_link: job.apply_options?.[0]?.link || job.related_links?.[0]?.link || job.share_link || \"Link not found\"\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -192
+      ],
+      "id": "8cdc0a1e-6807-404a-b50b-2b7fd186dfd0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job Description to Analyze: {{ $json.description }}\nCandidate Master Resume: Personal Information\n\n\nName: Amit Kumar Jangir \n\n\nLocation: New Delhi, India \n\n\nContact: amiteng5472@gmail.com / 9602947279 \n\nSummary\n\nDynamic AI professional skilled in predictive analytics and team collaboration.\n\nExperienced in constructing AI models and conducting thorough data analysis to drive innovative solutions.\n\nCommitted to delivering impactful results in fast-paced environments.\n\nSkills\n\nGenerative AI\n\nPostgresSQl\n\nAI model development \n\nAI agent building \n\nMachine learning \n\nDeep learning \n\nSQL querying \n\nData analysis \n\nN8N \n\nProfessional Experience\n\nAI Developer | Infosys, Mysuru (07/2024 – Current):\n\nConstructed AI models to enhance data processing efficiency for project outcomes.\n\nCollaborated with cross-functional teams to gather project requirements.\n\nImplemented machine learning algorithms for predictive analytics tasks.\n\nConducted code reviews to ensure quality and maintainability of software.\n\nAnalyzed large datasets to identify patterns and insights for projects.\n\nAssisted in deploying AI solutions on cloud platforms to improve scalability and accessibility.\n\nCreated technical documentation for AI projects to streamline knowledge transfer and project continuity.\n\nDeveloped new functions and applications to conduct analyses.\n\nApplied feature selection algorithms to predict potential outcomes.\n\nContributed innovative ideas and solutions to enhance team performance and outcomes.\n\nIntern | NIT Trichy, Tiruchirapalli (07/2021 – 04/2022):\n\nAnalyzed large datasets to identify trends and patterns, informing strategic decision-making.\n\nConducted data cleaning and preprocessing to ensure accuracy of analysis results.\n\nUtilized SQL to extract and manipulate data from various databases, enhancing data accessibility for analysis.\n\nBuilt machine learning models for classification and regression problems.\n\nEducation and Training\n\nMaster of Technology: Data Science: NIT Trichy, Tiruchirapalli (04/2024) | 8.55 GPA.\n\n\nBachelor of Engineering: Mechanical Engineering: NIT Nagaland, Nagaland (06/2021).\n\nLanguages\n\n\nEnglish: Upper Intermediate (B2) \n\n\nHindi: Native\n\nINSTRUCTION: You must respond ONLY with a valid JSON object. Do not include markdown code blocks (like \\``json), no introductory text, and no explanations. If you include anything other than the JSON object",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1120,
+        -304
+      ],
+      "id": "b271f227-f1bf-4854-9f4e-6bdf54432e88",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -80
+      ],
+      "id": "58a4ea3a-36c0-4cc4-aaa6-64470907e52e",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "14J7oJhN8SDwLxzm",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"match_score\": 85,\n  \"missing_skills\": [\"Docker\", \"Kubernetes\"],\n  \"decision\": \"READY\",\n  \"reason\": \"The candidate has a strong background from NIT Trichy and relevant AI experience at Infosys.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        -80
+      ],
+      "id": "82828b3a-b038-4bc7-a6af-ca58cd664ade",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d96504c3-2d21-4330-99c2-77b06b0e07c9",
+              "leftValue": "={{ $json.output.decision }}",
+              "rightValue": "READY",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1472,
+        -304
+      ],
+      "id": "e1eaa9d5-09d2-4c2a-9d2c-34b23bf3f817",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1oLWmT2uwizZR8G3fEb8a8ChxqqeLB5gUlbfYKFIihsE",
+          "mode": "list",
+          "cachedResultName": "Job_hunter_sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oLWmT2uwizZR8G3fEb8a8ChxqqeLB5gUlbfYKFIihsE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "company_list",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oLWmT2uwizZR8G3fEb8a8ChxqqeLB5gUlbfYKFIihsE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company": "={{ $('Code in JavaScript').item.json.company }}",
+            "Job Title": "={{ $('Code in JavaScript').item.json.title }}",
+            "Match Score": "={{ $('Basic LLM Chain').item.json.output.match_score }}",
+            "Apply Link": "={{ $('Code in JavaScript').item.json.apply_link }}",
+            "resume drive link": "=https://docs.google.com/document/d/{{ $('Copy file').item.json.id }}/edit",
+            "Status": "={{ $('Basic LLM Chain').item.json.output.decision }}",
+            "Updated match score": "={{ $('Basic LLM Chain1').item.json.output.updated_match_score }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Apply Link",
+              "displayName": "Apply Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Updated match score",
+              "displayName": "Updated match score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "resume drive link",
+              "displayName": "resume drive link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2720,
+        -176
+      ],
+      "id": "994d5595-adee-4323-8fbf-c1d7bff6ceab",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "EGxlndP0wpBtfA2S",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        -304
+      ],
+      "id": "66be9c91-9911-454e-984a-3675093b9165",
+      "name": "Wait",
+      "webhookId": "c7586376-8b05-4a61-b5ce-5217ebb19b3d"
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "1xexyR57bsMPzP5km3XmYykVGPCXMpmDGu6ao-9rqMlc",
+          "mode": "id"
+        },
+        "name": "=Amit_Resume_{{ $node[\"Loop Over Items\"].json[\"company\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2272,
+        -432
+      ],
+      "id": "51b7c11f-e1c5-4b00-bec5-50ddac8a9838",
+      "name": "Copy file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "xLXBnm1r5TwHII6e",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "replaceAll",
+              "text": "REPLACE_ME_NOW",
+              "replaceText": "={{ $node[\"Basic LLM Chain1\"].json.output.text\n  .replace(/\\\\n/g, '\\n')           // Fixes literal '\\n' text into real line breaks\n  .replace(/\\n{3,}/g, '\\n\\n')      // Removes excessive triple-spacing\n  .replace(/\\*/g, '')              // Strips markdown bolding stars\n  .replace(/#/g, '')               // Strips markdown headers\n  .replace(/^- /gm, '• ')          // Standardizes bullet points for professional look\n  .trim() }}",
+              "matchCase": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        -432
+      ],
+      "id": "150654f7-0538-406d-a26f-3716ee8a42b3",
+      "name": "Update a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "AKUcjrGRLSzncRy5",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job Description to Analyze: .\n\nThis is the reason because of which candidate getting low match score out of 100 {{ $('Basic LLM Chain').item.json.output.reason }}.\n\nyour task is to write a text for Experince field in resume to show that candidate have used these {{ $('Basic LLM Chain').item.json.output.missing_skills }} in there previouse projects atleast 70-80% skills out of them.\n\nDon't give Experience as title in text.\n",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1920,
+        -432
+      ],
+      "id": "b3c48bda-b9cd-4d27-8996-f6384a30e0fd",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3-32b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1936,
+        -208
+      ],
+      "id": "b4882ab7-50e3-4f07-9888-1176b292e2bb",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "14J7oJhN8SDwLxzm",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"updated_match_score\": 85,\n  \"decision\": \"READY\",\n  \"text\": \"The candidate has a strong experince in following ...\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        -208
+      ],
+      "id": "568ce0dd-3827-4f38-8316-f04d5ba927d9",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        -432
+      ],
+      "id": "4d3e38b2-6c82-4603-a500-abb551b36491",
+      "name": "Wait1",
+      "webhookId": "775458f9-9642-4ec0-af4a-b36dac548cc3"
+    },
+    {
+      "parameters": {
+        "sendTo": "amiteng5472@gmail.com",
+        "subject": "={{ $json.Company }}: resume and apply link",
+        "message": "=Here is your company: {{ $json.Company }}\nHere is your company apply link: {{ $json['Apply Link'] }}\nnow used updated resume find from here: {{ $('Append row in sheet').item.json['resume drive link'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        -704
+      ],
+      "id": "6f384e03-bf49-43a5-8ab3-c7f84e1d4a06",
+      "name": "Send a message",
+      "webhookId": "ace374ee-eef7-4e1a-b7cb-3173497b2ffb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "b4HvQ82PYl5DgHMO",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Google_jobs search": [
+      {
+        "json": {
+          "search_metadata": {
+            "id": "69b50abb4c437f14a4531728",
+            "status": "Success",
+            "json_endpoint": "https://serpapi.com/searches/05Euam-6Uj13s1mC6etBUg/69b50abb4c437f14a4531728.json",
+            "created_at": "2026-03-14 07:14:03 UTC",
+            "processed_at": "2026-03-14 07:14:03 UTC",
+            "google_jobs_url": "https://www.google.com/search?q=AI+Engineer+%0A+remote&udm=8",
+            "raw_html_file": "https://serpapi.com/searches/05Euam-6Uj13s1mC6etBUg/69b50abb4c437f14a4531728.html",
+            "total_time_taken": 6.28
+          },
+          "search_parameters": {
+            "q": "AI Engineer \n remote",
+            "engine": "google_jobs",
+            "google_domain": "google.com"
+          },
+          "filters": [
+            {
+              "name": "Remote",
+              "parameters": {
+                "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-hkm7lGcn7ylQf8SP01vfdkYPHihTdvUaWNoHqH-UQpIssP7_nYc4iFt8qp__fXhCwCPSr__q-frqMQeAavGFHO153pQdCPP0heTlQBvSjq_8L9tYpY1bdP9XxlupAt7D8IzANxlsSbn1yvLmsi5j4ICDLiA",
+                "q": "AI Engineer remote remote"
+              },
+              "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+remote&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-hkm7lGcn7ylQf8SP01vfdkYPHihTdvUaWNoHqH-UQpIssP7_nYc4iFt8qp__fXhCwCPSr__q-frqMQeAavGFHO153pQdCPP0heTlQBvSjq_8L9tYpY1bdP9XxlupAt7D8IzANxlsSbn1yvLmsi5j4ICDLiA&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQxKsJKAB6BAgSEAE&ictx=0",
+              "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+remote&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-hkm7lGcn7ylQf8SP01vfdkYPHihTdvUaWNoHqH-UQpIssP7_nYc4iFt8qp__fXhCwCPSr__q-frqMQeAavGFHO153pQdCPP0heTlQBvSjq_8L9tYpY1bdP9XxlupAt7D8IzANxlsSbn1yvLmsi5j4ICDLiA"
+            },
+            {
+              "name": "No degree",
+              "parameters": {
+                "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-wQPgXh9sSpT_vbsbQzRDLdcy5EuIpQyaXS5Kk0w-g82tNS62DzdQPzRb1U_0rqGuHpMZsdSh9I4Lxxg1BZTnjgM6O1Bjz8QwMFE8aZwLCXnHXoNWTIVQ7MphT6XrMCFBEnFS8qIJXKHbf_Tpf94oFrhUE6M",
+                "q": "AI Engineer remote no degree"
+              },
+              "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+no+degree&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-wQPgXh9sSpT_vbsbQzRDLdcy5EuIpQyaXS5Kk0w-g82tNS62DzdQPzRb1U_0rqGuHpMZsdSh9I4Lxxg1BZTnjgM6O1Bjz8QwMFE8aZwLCXnHXoNWTIVQ7MphT6XrMCFBEnFS8qIJXKHbf_Tpf94oFrhUE6M&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQxKsJKAF6BAgTEAE&ictx=0",
+              "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+no+degree&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-wQPgXh9sSpT_vbsbQzRDLdcy5EuIpQyaXS5Kk0w-g82tNS62DzdQPzRb1U_0rqGuHpMZsdSh9I4Lxxg1BZTnjgM6O1Bjz8QwMFE8aZwLCXnHXoNWTIVQ7MphT6XrMCFBEnFS8qIJXKHbf_Tpf94oFrhUE6M"
+            },
+            {
+              "name": "Remote",
+              "parameters": {
+                "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-hkm7lGcn7ylQf8SP01vfdkYPHihTdvUaWNoHqH-UQpIssP7_nYc4iFt8qp__fXhCwCPSr__q-frqMQeAavGFHO153pQdCPP0heTlQBvSjq_8L9tYpY1bdP9XxlupAt7D8IzANxlsSbn1yvLmsi5j4ICDLiA",
+                "q": "AI Engineer remote remote"
+              },
+              "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+remote&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-hkm7lGcn7ylQf8SP01vfdkYPHihTdvUaWNoHqH-UQpIssP7_nYc4iFt8qp__fXhCwCPSr__q-frqMQeAavGFHO153pQdCPP0heTlQBvSjq_8L9tYpY1bdP9XxlupAt7D8IzANxlsSbn1yvLmsi5j4ICDLiA&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQxKsJKAJ6BAgXEAE&ictx=0",
+              "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+remote&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-hkm7lGcn7ylQf8SP01vfdkYPHihTdvUaWNoHqH-UQpIssP7_nYc4iFt8qp__fXhCwCPSr__q-frqMQeAavGFHO153pQdCPP0heTlQBvSjq_8L9tYpY1bdP9XxlupAt7D8IzANxlsSbn1yvLmsi5j4ICDLiA"
+            },
+            {
+              "name": "No degree",
+              "parameters": {
+                "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-wQPgXh9sSpT_vbsbQzRDLdcy5EuIpQyaXS5Kk0w-g82tNS62DzdQPzRb1U_0rqGuHpMZsdSh9I4Lxxg1BZTnjgM6O1Bjz8QwMFE8aZwLCXnHXoNWTIVQ7MphT6XrMCFBEnFS8qIJXKHbf_Tpf94oFrhUE6M",
+                "q": "AI Engineer remote no degree"
+              },
+              "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+no+degree&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-wQPgXh9sSpT_vbsbQzRDLdcy5EuIpQyaXS5Kk0w-g82tNS62DzdQPzRb1U_0rqGuHpMZsdSh9I4Lxxg1BZTnjgM6O1Bjz8QwMFE8aZwLCXnHXoNWTIVQ7MphT6XrMCFBEnFS8qIJXKHbf_Tpf94oFrhUE6M&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQxKsJKAN6BAgUEAE&ictx=0",
+              "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+no+degree&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-wQPgXh9sSpT_vbsbQzRDLdcy5EuIpQyaXS5Kk0w-g82tNS62DzdQPzRb1U_0rqGuHpMZsdSh9I4Lxxg1BZTnjgM6O1Bjz8QwMFE8aZwLCXnHXoNWTIVQ7MphT6XrMCFBEnFS8qIJXKHbf_Tpf94oFrhUE6M"
+            },
+            {
+              "name": "Date posted",
+              "options": [
+                {
+                  "name": "Yesterday",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-euT10E_53giuvX6-4ctxekL5_vMpQmEjmHEaK8aYlgr6sv1Glc0Tq1xcgSj_B-WBdaMc7sg1Zs1py80HJBlzA1ZXsdqcu0_9RBjIbTrPVjJUVOH2rYWLOxIZ6hMw7xiW_RiMt9yc6-efDKAyrQtTnHWKx3KwjcELGe0GRo811sdaJaybABTleac4te0yfs5qmOWnYPszHqqFohB8XmknuEnsH-JuOazz0GujSpTvpFejflDVGrVpHIMo5rBl5DW_L8KUOoT9CUPh7UVXtfwDw8kAlUZOVxJcHcOVfuK3Oa-3KMubC0FIs9R2mwAeno-WlfPYlcSrYHw-0IJzmVNMcBr_QB0",
+                    "q": "AI Engineer remote since yesterday"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+since+yesterday&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-euT10E_53giuvX6-4ctxekL5_vMpQmEjmHEaK8aYlgr6sv1Glc0Tq1xcgSj_B-WBdaMc7sg1Zs1py80HJBlzA1ZXsdqcu0_9RBjIbTrPVjJUVOH2rYWLOxIZ6hMw7xiW_RiMt9yc6-efDKAyrQtTnHWKx3KwjcELGe0GRo811sdaJaybABTleac4te0yfs5qmOWnYPszHqqFohB8XmknuEnsH-JuOazz0GujSpTvpFejflDVGrVpHIMo5rBl5DW_L8KUOoT9CUPh7UVXtfwDw8kAlUZOVxJcHcOVfuK3Oa-3KMubC0FIs9R2mwAeno-WlfPYlcSrYHw-0IJzmVNMcBr_QB0&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAC",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+since+yesterday&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-euT10E_53giuvX6-4ctxekL5_vMpQmEjmHEaK8aYlgr6sv1Glc0Tq1xcgSj_B-WBdaMc7sg1Zs1py80HJBlzA1ZXsdqcu0_9RBjIbTrPVjJUVOH2rYWLOxIZ6hMw7xiW_RiMt9yc6-efDKAyrQtTnHWKx3KwjcELGe0GRo811sdaJaybABTleac4te0yfs5qmOWnYPszHqqFohB8XmknuEnsH-JuOazz0GujSpTvpFejflDVGrVpHIMo5rBl5DW_L8KUOoT9CUPh7UVXtfwDw8kAlUZOVxJcHcOVfuK3Oa-3KMubC0FIs9R2mwAeno-WlfPYlcSrYHw-0IJzmVNMcBr_QB0"
+                },
+                {
+                  "name": "Last 3 days",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-G68heaxHrY8eC9ofDaGkk1tDtFsNsSzkD7c4HKumYPQ_3sNurlj1E5iOr8SoKdR10PCK4D0DVsL3_vUB1wIhOjD1PyDCDodOAieciLyXPr2QgWggSCa3_poV3F4N4J0p7X7u16-ZMO-yzfXH-YNdcUgcfGEWssoDfA4JOhWFX8Y5KiW2Pn09AHRyoNLP9WbcR_eHYMuByAifV3Mz2IkaSuDridSO9ajTIzod-J1xKY8PzDCC_at3lNJCRf2ZelMZBhlkOyEt5yUyaPJuHHlAxzl323sH1OYJXUyT88VYpjpbBh7wXCJDo9JRWYzRXyRQxcS_7lgG0W7qB_0yIT_GJInwjN0",
+                    "q": "AI Engineer remote in the last 3 days"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+in+the+last+3+days&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-G68heaxHrY8eC9ofDaGkk1tDtFsNsSzkD7c4HKumYPQ_3sNurlj1E5iOr8SoKdR10PCK4D0DVsL3_vUB1wIhOjD1PyDCDodOAieciLyXPr2QgWggSCa3_poV3F4N4J0p7X7u16-ZMO-yzfXH-YNdcUgcfGEWssoDfA4JOhWFX8Y5KiW2Pn09AHRyoNLP9WbcR_eHYMuByAifV3Mz2IkaSuDridSO9ajTIzod-J1xKY8PzDCC_at3lNJCRf2ZelMZBhlkOyEt5yUyaPJuHHlAxzl323sH1OYJXUyT88VYpjpbBh7wXCJDo9JRWYzRXyRQxcS_7lgG0W7qB_0yIT_GJInwjN0&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAD",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+in+the+last+3+days&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-G68heaxHrY8eC9ofDaGkk1tDtFsNsSzkD7c4HKumYPQ_3sNurlj1E5iOr8SoKdR10PCK4D0DVsL3_vUB1wIhOjD1PyDCDodOAieciLyXPr2QgWggSCa3_poV3F4N4J0p7X7u16-ZMO-yzfXH-YNdcUgcfGEWssoDfA4JOhWFX8Y5KiW2Pn09AHRyoNLP9WbcR_eHYMuByAifV3Mz2IkaSuDridSO9ajTIzod-J1xKY8PzDCC_at3lNJCRf2ZelMZBhlkOyEt5yUyaPJuHHlAxzl323sH1OYJXUyT88VYpjpbBh7wXCJDo9JRWYzRXyRQxcS_7lgG0W7qB_0yIT_GJInwjN0"
+                },
+                {
+                  "name": "Last week",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-gTpP0yrapMemwQJ00ZFlILo-JwJya20nLpiN5pdyJ9ZOLcqU1lNnV-oLj7J51FHrHFG_Sdd3xIZPsstxPOql29BL-HH-CqnNWEm5Eu_7NFD780zCC5zYhsGlKN-Pw8ku7i0UX8WK8PFajz4QXXWYs3wHE-DL_fGl9QBZ5YL0EASzoMdK1FRy67Hjcy-2Mya9JXRhAeLbyTUKPlaJrsvxw9d2JhEcFcfCRMBiJthAxXmwORB1RvMNZTYQvkqwvHFGE0waNS2gVollUYh4mOXEv2uO6Rl8mXIAY-zK989HFbYDLS9jlwh9yZk_VMVyVUoRGWkB3DtJ7SIYthsDNbqfOpfnwIo",
+                    "q": "AI Engineer remote in the last week"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+in+the+last+week&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-gTpP0yrapMemwQJ00ZFlILo-JwJya20nLpiN5pdyJ9ZOLcqU1lNnV-oLj7J51FHrHFG_Sdd3xIZPsstxPOql29BL-HH-CqnNWEm5Eu_7NFD780zCC5zYhsGlKN-Pw8ku7i0UX8WK8PFajz4QXXWYs3wHE-DL_fGl9QBZ5YL0EASzoMdK1FRy67Hjcy-2Mya9JXRhAeLbyTUKPlaJrsvxw9d2JhEcFcfCRMBiJthAxXmwORB1RvMNZTYQvkqwvHFGE0waNS2gVollUYh4mOXEv2uO6Rl8mXIAY-zK989HFbYDLS9jlwh9yZk_VMVyVUoRGWkB3DtJ7SIYthsDNbqfOpfnwIo&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAE",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+in+the+last+week&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-gTpP0yrapMemwQJ00ZFlILo-JwJya20nLpiN5pdyJ9ZOLcqU1lNnV-oLj7J51FHrHFG_Sdd3xIZPsstxPOql29BL-HH-CqnNWEm5Eu_7NFD780zCC5zYhsGlKN-Pw8ku7i0UX8WK8PFajz4QXXWYs3wHE-DL_fGl9QBZ5YL0EASzoMdK1FRy67Hjcy-2Mya9JXRhAeLbyTUKPlaJrsvxw9d2JhEcFcfCRMBiJthAxXmwORB1RvMNZTYQvkqwvHFGE0waNS2gVollUYh4mOXEv2uO6Rl8mXIAY-zK989HFbYDLS9jlwh9yZk_VMVyVUoRGWkB3DtJ7SIYthsDNbqfOpfnwIo"
+                },
+                {
+                  "name": "Last month",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-8e52D1rB_lqT6tuZmp1_kzHXXm4dbirRUv6ci79T5mvhHOypo8Wfqe9B7JcF1K8VUFJ6agAURh2jFGdTktvKq1iPoZFH7c5WICkB_ckVRjIyMdEYA4I87ZXr979g0FwKaAl7y1qyCWYdfwpCfi1K0vVouf3npV06JzWoTmJVpjzLwpZtAogk99Oc7QRkCLIgucB0vyomsgqx1Uz9MG7Kx9EFgXTivtXmEKuk4RQKDNig4O3n6sHXHS255vd27yIOTo3HliTTD22gwinve6xC5Fx4OzZJEXyQTjoJpGkjD5RJ9XDTtNd1bPxmiFpd8jtd-OiankF129E8Ll1eqzlMvKcPKlM",
+                    "q": "AI Engineer remote in the last month"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+in+the+last+month&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-8e52D1rB_lqT6tuZmp1_kzHXXm4dbirRUv6ci79T5mvhHOypo8Wfqe9B7JcF1K8VUFJ6agAURh2jFGdTktvKq1iPoZFH7c5WICkB_ckVRjIyMdEYA4I87ZXr979g0FwKaAl7y1qyCWYdfwpCfi1K0vVouf3npV06JzWoTmJVpjzLwpZtAogk99Oc7QRkCLIgucB0vyomsgqx1Uz9MG7Kx9EFgXTivtXmEKuk4RQKDNig4O3n6sHXHS255vd27yIOTo3HliTTD22gwinve6xC5Fx4OzZJEXyQTjoJpGkjD5RJ9XDTtNd1bPxmiFpd8jtd-OiankF129E8Ll1eqzlMvKcPKlM&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAF",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+in+the+last+month&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-8e52D1rB_lqT6tuZmp1_kzHXXm4dbirRUv6ci79T5mvhHOypo8Wfqe9B7JcF1K8VUFJ6agAURh2jFGdTktvKq1iPoZFH7c5WICkB_ckVRjIyMdEYA4I87ZXr979g0FwKaAl7y1qyCWYdfwpCfi1K0vVouf3npV06JzWoTmJVpjzLwpZtAogk99Oc7QRkCLIgucB0vyomsgqx1Uz9MG7Kx9EFgXTivtXmEKuk4RQKDNig4O3n6sHXHS255vd27yIOTo3HliTTD22gwinve6xC5Fx4OzZJEXyQTjoJpGkjD5RJ9XDTtNd1bPxmiFpd8jtd-OiankF129E8Ll1eqzlMvKcPKlM"
+                }
+              ]
+            },
+            {
+              "name": "Date posted",
+              "options": [
+                {
+                  "name": "Yesterday",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-euT10E_53giuvX6-4ctxekL5_vMpQmEjmHEaK8aYlgr6sv1Glc0Tq1xcgSj_B-WBdaMc7sg1Zs1py80HJBlzA1ZXsdqcu0_9RBjIbTrPVjJUVOH2rYWLOxIZ6hMw7xiW_RiMt9yc6-efDKAyrQtTnHWKx3KwjcELGe0GRo811sdaJaybABTleac4te0yfs5qmOWnYPszHqqFohB8XmknuEnsH-JuOazz0GujSpTvpFejflDVGrVpHIMo5rBl5DW_L8KUOoT9CUPh7UVXtfwDw8kAlUZOVxJcHcOVfuK3Oa-3KMubC0FIs9R2mwAeno-WlfPYlcSrYHw-0IJzmVNMcBr_QB0",
+                    "q": "AI Engineer remote since yesterday"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+since+yesterday&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-euT10E_53giuvX6-4ctxekL5_vMpQmEjmHEaK8aYlgr6sv1Glc0Tq1xcgSj_B-WBdaMc7sg1Zs1py80HJBlzA1ZXsdqcu0_9RBjIbTrPVjJUVOH2rYWLOxIZ6hMw7xiW_RiMt9yc6-efDKAyrQtTnHWKx3KwjcELGe0GRo811sdaJaybABTleac4te0yfs5qmOWnYPszHqqFohB8XmknuEnsH-JuOazz0GujSpTvpFejflDVGrVpHIMo5rBl5DW_L8KUOoT9CUPh7UVXtfwDw8kAlUZOVxJcHcOVfuK3Oa-3KMubC0FIs9R2mwAeno-WlfPYlcSrYHw-0IJzmVNMcBr_QB0&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAC",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+since+yesterday&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-euT10E_53giuvX6-4ctxekL5_vMpQmEjmHEaK8aYlgr6sv1Glc0Tq1xcgSj_B-WBdaMc7sg1Zs1py80HJBlzA1ZXsdqcu0_9RBjIbTrPVjJUVOH2rYWLOxIZ6hMw7xiW_RiMt9yc6-efDKAyrQtTnHWKx3KwjcELGe0GRo811sdaJaybABTleac4te0yfs5qmOWnYPszHqqFohB8XmknuEnsH-JuOazz0GujSpTvpFejflDVGrVpHIMo5rBl5DW_L8KUOoT9CUPh7UVXtfwDw8kAlUZOVxJcHcOVfuK3Oa-3KMubC0FIs9R2mwAeno-WlfPYlcSrYHw-0IJzmVNMcBr_QB0"
+                },
+                {
+                  "name": "Last 3 days",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-G68heaxHrY8eC9ofDaGkk1tDtFsNsSzkD7c4HKumYPQ_3sNurlj1E5iOr8SoKdR10PCK4D0DVsL3_vUB1wIhOjD1PyDCDodOAieciLyXPr2QgWggSCa3_poV3F4N4J0p7X7u16-ZMO-yzfXH-YNdcUgcfGEWssoDfA4JOhWFX8Y5KiW2Pn09AHRyoNLP9WbcR_eHYMuByAifV3Mz2IkaSuDridSO9ajTIzod-J1xKY8PzDCC_at3lNJCRf2ZelMZBhlkOyEt5yUyaPJuHHlAxzl323sH1OYJXUyT88VYpjpbBh7wXCJDo9JRWYzRXyRQxcS_7lgG0W7qB_0yIT_GJInwjN0",
+                    "q": "AI Engineer remote in the last 3 days"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+in+the+last+3+days&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-G68heaxHrY8eC9ofDaGkk1tDtFsNsSzkD7c4HKumYPQ_3sNurlj1E5iOr8SoKdR10PCK4D0DVsL3_vUB1wIhOjD1PyDCDodOAieciLyXPr2QgWggSCa3_poV3F4N4J0p7X7u16-ZMO-yzfXH-YNdcUgcfGEWssoDfA4JOhWFX8Y5KiW2Pn09AHRyoNLP9WbcR_eHYMuByAifV3Mz2IkaSuDridSO9ajTIzod-J1xKY8PzDCC_at3lNJCRf2ZelMZBhlkOyEt5yUyaPJuHHlAxzl323sH1OYJXUyT88VYpjpbBh7wXCJDo9JRWYzRXyRQxcS_7lgG0W7qB_0yIT_GJInwjN0&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAD",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+in+the+last+3+days&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-G68heaxHrY8eC9ofDaGkk1tDtFsNsSzkD7c4HKumYPQ_3sNurlj1E5iOr8SoKdR10PCK4D0DVsL3_vUB1wIhOjD1PyDCDodOAieciLyXPr2QgWggSCa3_poV3F4N4J0p7X7u16-ZMO-yzfXH-YNdcUgcfGEWssoDfA4JOhWFX8Y5KiW2Pn09AHRyoNLP9WbcR_eHYMuByAifV3Mz2IkaSuDridSO9ajTIzod-J1xKY8PzDCC_at3lNJCRf2ZelMZBhlkOyEt5yUyaPJuHHlAxzl323sH1OYJXUyT88VYpjpbBh7wXCJDo9JRWYzRXyRQxcS_7lgG0W7qB_0yIT_GJInwjN0"
+                },
+                {
+                  "name": "Last week",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-gTpP0yrapMemwQJ00ZFlILo-JwJya20nLpiN5pdyJ9ZOLcqU1lNnV-oLj7J51FHrHFG_Sdd3xIZPsstxPOql29BL-HH-CqnNWEm5Eu_7NFD780zCC5zYhsGlKN-Pw8ku7i0UX8WK8PFajz4QXXWYs3wHE-DL_fGl9QBZ5YL0EASzoMdK1FRy67Hjcy-2Mya9JXRhAeLbyTUKPlaJrsvxw9d2JhEcFcfCRMBiJthAxXmwORB1RvMNZTYQvkqwvHFGE0waNS2gVollUYh4mOXEv2uO6Rl8mXIAY-zK989HFbYDLS9jlwh9yZk_VMVyVUoRGWkB3DtJ7SIYthsDNbqfOpfnwIo",
+                    "q": "AI Engineer remote in the last week"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+in+the+last+week&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-gTpP0yrapMemwQJ00ZFlILo-JwJya20nLpiN5pdyJ9ZOLcqU1lNnV-oLj7J51FHrHFG_Sdd3xIZPsstxPOql29BL-HH-CqnNWEm5Eu_7NFD780zCC5zYhsGlKN-Pw8ku7i0UX8WK8PFajz4QXXWYs3wHE-DL_fGl9QBZ5YL0EASzoMdK1FRy67Hjcy-2Mya9JXRhAeLbyTUKPlaJrsvxw9d2JhEcFcfCRMBiJthAxXmwORB1RvMNZTYQvkqwvHFGE0waNS2gVollUYh4mOXEv2uO6Rl8mXIAY-zK989HFbYDLS9jlwh9yZk_VMVyVUoRGWkB3DtJ7SIYthsDNbqfOpfnwIo&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAE",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+in+the+last+week&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-gTpP0yrapMemwQJ00ZFlILo-JwJya20nLpiN5pdyJ9ZOLcqU1lNnV-oLj7J51FHrHFG_Sdd3xIZPsstxPOql29BL-HH-CqnNWEm5Eu_7NFD780zCC5zYhsGlKN-Pw8ku7i0UX8WK8PFajz4QXXWYs3wHE-DL_fGl9QBZ5YL0EASzoMdK1FRy67Hjcy-2Mya9JXRhAeLbyTUKPlaJrsvxw9d2JhEcFcfCRMBiJthAxXmwORB1RvMNZTYQvkqwvHFGE0waNS2gVollUYh4mOXEv2uO6Rl8mXIAY-zK989HFbYDLS9jlwh9yZk_VMVyVUoRGWkB3DtJ7SIYthsDNbqfOpfnwIo"
+                },
+                {
+                  "name": "Last month",
+                  "parameters": {
+                    "uds": "ALYpb_ncDc7jTlmw6Mmq7NjuX5c-8e52D1rB_lqT6tuZmp1_kzHXXm4dbirRUv6ci79T5mvhHOypo8Wfqe9B7JcF1K8VUFJ6agAURh2jFGdTktvKq1iPoZFH7c5WICkB_ckVRjIyMdEYA4I87ZXr979g0FwKaAl7y1qyCWYdfwpCfi1K0vVouf3npV06JzWoTmJVpjzLwpZtAogk99Oc7QRkCLIgucB0vyomsgqx1Uz9MG7Kx9EFgXTivtXmEKuk4RQKDNig4O3n6sHXHS255vd27yIOTo3HliTTD22gwinve6xC5Fx4OzZJEXyQTjoJpGkjD5RJ9XDTtNd1bPxmiFpd8jtd-OiankF129E8Ll1eqzlMvKcPKlM",
+                    "q": "AI Engineer remote in the last month"
+                  },
+                  "link": "https://www.google.com/search?sca_esv=6e72ffa629272dce&q=AI+Engineer+remote+in+the+last+month&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-8e52D1rB_lqT6tuZmp1_kzHXXm4dbirRUv6ci79T5mvhHOypo8Wfqe9B7JcF1K8VUFJ6agAURh2jFGdTktvKq1iPoZFH7c5WICkB_ckVRjIyMdEYA4I87ZXr979g0FwKaAl7y1qyCWYdfwpCfi1K0vVouf3npV06JzWoTmJVpjzLwpZtAogk99Oc7QRkCLIgucB0vyomsgqx1Uz9MG7Kx9EFgXTivtXmEKuk4RQKDNig4O3n6sHXHS255vd27yIOTo3HliTTD22gwinve6xC5Fx4OzZJEXyQTjoJpGkjD5RJ9XDTtNd1bPxmiFpd8jtd-OiankF129E8Ll1eqzlMvKcPKlM&udm=8&sa=X&ved=2ahUKEwj3nIzb656TAxW3KVkFHfY-EfkQkbEKegQIFRAF",
+                  "serpapi_link": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&q=AI+Engineer+remote+in+the+last+month&uds=ALYpb_ncDc7jTlmw6Mmq7NjuX5c-8e52D1rB_lqT6tuZmp1_kzHXXm4dbirRUv6ci79T5mvhHOypo8Wfqe9B7JcF1K8VUFJ6agAURh2jFGdTktvKq1iPoZFH7c5WICkB_ckVRjIyMdEYA4I87ZXr979g0FwKaAl7y1qyCWYdfwpCfi1K0vVouf3npV06JzWoTmJVpjzLwpZtAogk99Oc7QRkCLIgucB0vyomsgqx1Uz9MG7Kx9EFgXTivtXmEKuk4RQKDNig4O3n6sHXHS255vd27yIOTo3HliTTD22gwinve6xC5Fx4OzZJEXyQTjoJpGkjD5RJ9XDTtNd1bPxmiFpd8jtd-OiankF129E8Ll1eqzlMvKcPKlM"
+                }
+              ]
+            },
+            {
+              "name": "Job type",
+              "options": []
+            },
+            {
+              "name": "Job type",
+              "options": []
+            },
+            {
+              "name": "Date posted",
+              "options": []
+            }
+          ],
+          "jobs_results": [
+            {
+              "title": "ML/AI Engineer (432)",
+              "company_name": "Ubiminds",
+              "location": "Anywhere",
+              "via": "DailyRemote",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=GxMTuGM8znsEjVx8AAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_xXEOw7CMAwA0BX1CEwe-YgEFbrAxIAQCEbmKglWEpTaUeyhx0e84XXabV9Pe7nDlWImxAar46Ffww4e7EHQtZCACW7MseDynFSrnKwVKSaKOs3BBJ4sE3qe7Ze9_BsluYa1OMWxH_azqRQ3i7fPU6aP_ABfaSXJdgAAAA&shmds=v1_ATWGeeMNMr1FASFOl7FUMelDATJRaYYzGrdSKWlOPJ8UE3079w&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=GxMTuGM8znsEjVx8AAAAAA%3D%3D",
+              "extensions": [
+                "Work from home",
+                "Full-time"
+              ],
+              "detected_extensions": {
+                "work_from_home": true,
+                "schedule_type": "Full-time"
+              },
+              "description": "Info on the ML/AI Engineer role\n\nWant to get to the next step in your international career? We can support you!\n\nUbiminds is a GPTW-certified, people-first company that partners with American software product companies to scale their development footprint. Ubi custom-curates Brazilian top 5% talent for their LATAM strategy, offering a unique combo of staff augmentation and employer-of-record services.\n\nUbiminds is assisting a fast-growing, API-first technology and data company building modern quoting, enrollment, and member-management products for the health insurance and employee benefits space. They are scaling their engineering organization and launching new ML/AI-powered capabilities across their platform.\n\nChallenge\n\nWe’re looking for a ML/AI Engineer to lead the company’s ML/AI engineering initiatives from the ground up.\n\nYou will be the first dedicated ML/AI engineer, driving the vision, roadmap, and technical execution of intelligent features across multiple products. This is a high-impact, founder-type role for someone who enjoys ambiguity, technical leadership, and building 0→1 systems inside a mature engineering team.\n\nThe engineering organization values high-quality code, strong collaboration, and disciplined software practices such as TDD, pair programming, static analysis, and defined architectural standards. You will work closely with Product, Ops, and cross-functional engineering squads to identify high-ROI AI opportunities and bring them to production.\n\nResponsibilities\n\n- Lead all ML/AI engineering efforts as the first dedicated member of this domain.\n\n- Design, build, and ship ML/AI-powered features across multiple products.\n\n- Partner closely with Product, Engineering, and Operations to identify high-value opportunities and convert them into production systems.\n\n- Own the full lifecycle of ML solutions: problem framing, prototyping, modeling, deployment, monitoring, and continuous improvement.\n\n- Establish best practices, tooling, and standards for ML/AI development, experimentation, and observability.\n\n- Build and improve data pipelines and feature stores to support robust ML workloads.\n\n- Collaborate in architecture reviews, roadmapping, and cross-team planning.\n\n- Mentor other engineers on ML/AI concepts and help grow the ML/AI team as the practice scales.\n\n- Contribute to a high-quality codebase using TDD, code review, and well-structured engineering practices.\n\nMandatory Skills\n\n- Strong track record of building and launching ML/AI systems in production environments (not only prototypes or research).\n\n- Experience across the entire ML lifecycle: data preparation, modeling, evaluation, deployment, and monitoring.\n\n- Hands-on experience with modern AI approaches such as LLMs, retrieval-augmented generation, and/or traditional ML algorithms.\n\n- 8–10+ years of software or ML engineering experience.\n\n- Proficiency in at least one major ML/AI development language (Python preferred).\n\n- Comfortable collaborating in a polyglot engineering environment (team heavily uses Ruby).\n\n- Experience building from 0→1 in ambiguous environments with high autonomy.\n\n- Strong communication skills and enthusiasm for transparent, positive collaboration.\n\nNice to Have\n\nExperience designing ML feature stores, embedding retrieval systems, or ML observability frameworks.\n\nFamiliarity with data-intensive APIs, large-scale data pipelines, or high-throughput backend systems.\n\nExposure to infrastructure supporting ML workloads (orchestration, monitoring, experiment tracking).\n\nExperience mentoring engineers or onboarding stakeholders into ML/AI practices.\n\nPassion for API-driven products and robust engineering standards.\n\nTeam & Environment\n\nHighly collaborative and senior engineering organization.\n\nStrong culture of continuous improvement (TDD, pairing, code reviews).\n\nClose partnership with Product for discovery, prioritization, and architecture planning.\n\nWork on impactful challenges related to data, APIs, and intelligent system design.\n\nHigh autonomy, modern engineering practices, and strong emphasis on technical excellence.\n\nAbout Ubiminds\n\nOur Culture\n\nPeople First. We are all about people!\n\nChallenge Yourself. Continuous improvement is in our essence.\n\nMake it Happen. We value attitude, ownership, and commitment.\n\nWe’re in This Together. We work, grow, and evolve as a team.\n\nAveraging on Awesome. We deliver high-quality services and exceed expectations.\n\nKeep it Real. Honesty, transparency, and openness — always.\n\nPerks and Benefits\n\nAs a Senior Data Engineer @Ubiminds, you:\n\nAre placed in a product-based company, treated like a full-time team member.Count on our full back-office support: career guidance, HR, and concierge services.\n\nEnjoy our remote-first policy.Get your own MacBook (no BYOD here!).\n\nAccess tech talks, chapter meetings, and a strong community of top engineers.\n\nImprove your English through free lessons with a native English speaker.\n\nEarn a referral bonus when recommending new Ubiminders.\n\nWant office vibes sometimes? Our Florianópolis HQ is open — snacks, massages, drinks, and games included.\n\nHow our process works\n\nInterview with Tech Recruiter – chat about the role + your experience.\n\nTech Assessment – behaviour and code assessment\n\nAssessment Review – Ubiminds CS Manager reviews.\n\n30-min Interview with Hiring ManagerOffer (yay!)\n\nBackground check required over the process.",
+              "apply_options": [
+                {
+                  "title": "DailyRemote",
+                  "link": "https://dailyremote.com/remote-job/ml-ai-engineer-432-4309927?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJNTC9BSSBFbmdpbmVlciAoNDMyKSIsImNvbXBhbnlfbmFtZSI6IlViaW1pbmRzIiwiaHRpZG9jaWQiOiJHeE1UdUdNOHpuc0VqVng4QUFBQUFBPT0ifQ=="
+            },
+            {
+              "title": "Machine Learning/AI Engineer (LATAM Remote)",
+              "company_name": "UP.Labs",
+              "location": "Anywhere",
+              "via": "Gem",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=-Xa4JeGJM-5j6HqxAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_xWMsQrCMBBAce0XiNONKpiI4KJTBBGlBVE7lyQeSaS9K70M_Rd_1rq84fF4xXdWnCrrYyKEEu1AiYI2VzhTmBQOsCzNy1TwwI4zrmADN3YgU-kjMMGFObS4OMacezloLdKqINnm5JXnTjOh41F_2MkfjUQ7YN_ajM1uvx1VT2E9r--qtE4gEdSUMr7hOR1Qfmmfj3aeAAAA&shmds=v1_ATWGeeMJULmuqTZo4tw7htivYMbKFrEZiCqT-K212pOV150JQg&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=-Xa4JeGJM-5j6HqxAAAAAA%3D%3D",
+              "extensions": [
+                "3 days ago",
+                "Work from home",
+                "Full-time"
+              ],
+              "detected_extensions": {
+                "posted_at": "3 days ago",
+                "work_from_home": true,
+                "schedule_type": "Full-time"
+              },
+              "description": "Overview:\nUP.Labs is a dynamic venture studio dedicated to building innovative startup companies from the ground up. Our team thrives on solving complex problems, driving technological advancements, and creating impactful digital products.\nWe're seeking a highly skilled professional to join our growing team and contribute to our mission of launching the next wave of successful startups.\n﻿\nTechnical Challenge:\nAs a Machine Learning Engineer at UP.Labs, You will design, develop, and deploy advanced machine learning and generative AI solutions that drive innovation across our venture portfolio. Your work will span the full ML lifecycle—from data pipeline architecture and model development to production deployment and optimization on cloud platforms. This is a hands-on role requiring strong technical expertise, creativity, and a passion for innovation in the transportation industry.\n\nIn this role you will:\n• Lead the development and deployment of computer vision solutions (image classification, object detection, segmentation, OCR) alongside scalable machine learning systems including predictive models, recommendation systems, and advanced analytics pipelines.\n• Design and build scalable backend systems and APIs that serve ML models and integrate with data infrastructure.\n• Collaborate with data scientists, software engineers, and business stakeholders to identify opportunities for machine learning applications.\n• Implement end-to-end ML workflows, including data preparation, model training, evaluation, and deployment.\n• Develop and maintain production-grade ML systems, ensuring reliability and accuracy over time.\n• Conduct thorough model testing, validation, and monitoring to ensure accuracy and stability.\n• Stay current with the latest advancements in machine learning, artificial intelligence, and cloud technologies.\n\nRequired Skills:\n• Strong experience in computer vision, including image classification, object detection, segmentation, OCR, and deploying vision-based models into production environments.\n• Strong proficiency in machine learning systems, with extensive experience in scalable model deployment, feature engineering, and ML operations.\n• Solid backend development skills with the ability to build robust, scalable systems that support ML workloads.\n• Advanced Python programming skills for machine learning, data processing, and backend development.\n• Deep expertise in Generative AI technologies, including LLMs, prompt engineering, and AI application development.\n• Strong experience with PostgreSQL for data storage, querying, and database optimization.\n• Proficiency with Databricks for big data processing, collaborative ML development, and pipeline orchestration.\n\nPreferred Expertise:\n• Working knowledge of Google Cloud Platform (GCP) for deploying and managing ML infrastructure.\n• Familiarity with Amazon Web Services (AWS) for cloud-based ML solutions.\n• Experience with Microsoft Azure for enterprise-scale ML deployments.\n\nUP.Labs Summary:\nWe build high-growth technology startups that enable faster, cleaner, and safer movement of people and goods. Our vision is to transform the moving world by pairing leading corporations and entrepreneurs with a proven methodology for launching and scaling software and hardware companies.\nWe work with corporate investors over a multi-year period to launch a portfolio of mobility-focused ventures. Our team is dedicated to the first year of a new venture’s life cycle, from ideation to minimum viable product build (and beyond) to recruiting and hiring the full-time team who will scale the business.\n\nLocation: Remote",
+              "job_highlights": [
+                {
+                  "title": "Qualifications",
+                  "items": [
+                    "Strong experience in computer vision, including image classification, object detection, segmentation, OCR, and deploying vision-based models into production environments",
+                    "Strong proficiency in machine learning systems, with extensive experience in scalable model deployment, feature engineering, and ML operations",
+                    "Solid backend development skills with the ability to build robust, scalable systems that support ML workloads",
+                    "Advanced Python programming skills for machine learning, data processing, and backend development",
+                    "Deep expertise in Generative AI technologies, including LLMs, prompt engineering, and AI application development",
+                    "Strong experience with PostgreSQL for data storage, querying, and database optimization",
+                    "Proficiency with Databricks for big data processing, collaborative ML development, and pipeline orchestration"
+                  ]
+                },
+                {
+                  "title": "Responsibilities",
+                  "items": [
+                    "As a Machine Learning Engineer at UP.Labs, You will design, develop, and deploy advanced machine learning and generative AI solutions that drive innovation across our venture portfolio",
+                    "Your work will span the full ML lifecycle—from data pipeline architecture and model development to production deployment and optimization on cloud platforms",
+                    "This is a hands-on role requiring strong technical expertise, creativity, and a passion for innovation in the transportation industry",
+                    "Lead the development and deployment of computer vision solutions (image classification, object detection, segmentation, OCR) alongside scalable machine learning systems including predictive models, recommendation systems, and advanced analytics pipelines",
+                    "Design and build scalable backend systems and APIs that serve ML models and integrate with data infrastructure",
+                    "Collaborate with data scientists, software engineers, and business stakeholders to identify opportunities for machine learning applications",
+                    "Implement end-to-end ML workflows, including data preparation, model training, evaluation, and deployment",
+                    "Develop and maintain production-grade ML systems, ensuring reliability and accuracy over time",
+                    "Conduct thorough model testing, validation, and monitoring to ensure accuracy and stability",
+                    "Stay current with the latest advancements in machine learning, artificial intelligence, and cloud technologies"
+                  ]
+                }
+              ],
+              "apply_options": [
+                {
+                  "title": "Gem",
+                  "link": "https://jobs.gem.com/up-labs/am9icG9zdDqCrchqLqi2VdbP6aQlGjvy?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Teal",
+                  "link": "https://www.tealhq.com/job/machine-learning-ai-engineer_7ea1a44e1c1d8d2cd0b01d445f5e0d0521df6?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Winzons.com",
+                  "link": "https://usa.winzons.com/job/internal-machine-learning-ai-engineer-trainee/?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJNYWNoaW5lIExlYXJuaW5nL0FJIEVuZ2luZWVyIChMQVRBTSBSZW1vdGUpIiwiY29tcGFueV9uYW1lIjoiVVAuTGFicyIsImFkZHJlc3NfY2l0eSI6IlVuaXRlZCBTdGF0ZXMiLCJodGlkb2NpZCI6Ii1YYTRKZUdKTS01ajZIcXhBQUFBQUE9PSJ9"
+            },
+            {
+              "title": "AI Engineer, Remote Job",
+              "company_name": "Nava",
+              "location": "Anywhere",
+              "via": "Dynamite Jobs",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=W7lKoNNFPMSOPe0EAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_x3EsQrCMBAA0MWpn-B0c9FECi46dRDRwcEfKJdwJC3pXcgd0s8XfcPrtHPjA26cZiZqB3jTKkbwlADH_0rYYgZhuIukQvtrNqt68V61uKSGNkcXZfXCFGTziwT9NWnGRrWg0TScT5urnPrdCz_4Ban33VR1AAAA&shmds=v1_ATWGeeOKjecE1msuWF9Y5AEkh29V-husnxhngSWZuMtWE0tG7A&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=W7lKoNNFPMSOPe0EAAAAAA%3D%3D",
+              "thumbnail": "https://serpapi.com/searches/69b50abb4c437f14a4531728/images/dUfXS4kzW20Lo0v1LvLiXr7jUbSVrnudsfT4rCXExfM.png",
+              "extensions": [
+                "24 days ago",
+                "Work from home",
+                "Full-time"
+              ],
+              "detected_extensions": {
+                "posted_at": "24 days ago",
+                "work_from_home": true,
+                "schedule_type": "Full-time"
+              },
+              "description": "Who We Are\n\nNava is on a mission to #fixhealthcare. Nearly 160M Americans rely on their employers for healthcare — yet the system is broken, bloated, and dominated by incumbents who resist change. Nava fuses deep benefits expertise with cutting-edge technology to deliver a modern, transparent, and affordable healthcare experience.\n\nFounded by seasoned entrepreneurs and backed by leading investors, Nava is one of the fastest-growing benefits brokerages in the country. We’re the first to combine brokerage know-how with proprietary tech like HQ: our AI-powered benefits platform, designed to help HR teams take control of renewals, simplify strategy, eliminate spreadsheet chaos, and empower employees to navigate their benefits with ease.\n\nIn a $50B industry hungry for change, Nava is built to win — lowering costs for employers, delighting employees, and reshaping how healthcare works for millions of Americans.\n🧠 Key Responsibilities:\n• Work with product, engineering, and design to identify customer and team pain points and build generative AI solutions using software engineering best practices\n• Work across the full stack - frontend, backend, and infrastructure - integrating AI capabilities directly into applications\n• Build intelligent search and retrieval systems that help users find relevant information quickly\n• Design effective interactions with foundation models (GPT-4, Claude, Gemini) to achieve reliable behaviors\n• Ship AI-powered features with the same reliability and performance standards as any other application components\n\n🖊️ Preferred Experience:\n• 5+ years developing modern full-stack web applications on client- and server- side web applications with Python and JavaScript/TypeScript.\n• Hands-on experience building applications with foundation models through direct API integration\n• Proven ability to work with product, engineering, and design teams to identify user problems and translate them into technical solutions, leading the initiative for how to build delightful AI (generative) solutions\n• Comfortable working across the full application stack\n• Strong communication skills for working with cross-functional teams that are not on the technology side of the business\n• An understanding of how to use tool calling, multi agents, etc. and some excitement about MCPs\n• Working experience with Machine Learning (PyTorch, scikit-learn), training/deploying models with proprietary or Open Source models\n\n☄️ Our Tech Stack:\n• Frontend: React / Vite / Next.js\n• Backend: Node / Nest.js / Express.js\n• API: REST / Graphql\n• AI: OpenAI / Anthropic / different AI platforms, Langfuse\n• Database: Postgres\n• Data Platforms: Salesforce, Airbyte, Dagster, Parabola, DBT\n• Infrastructure: AWS\n• Dev AI assistants: GitHub Copilot, Cursor, Claude Code\n\nWorking at Nava\n\nAs a remote-first company, Nava is committed to building a dynamic and inclusive culture where you have the autonomy to thrive. You’ll be supported by cutting-edge technology, a collaborative team, and a shared mission to revolutionize healthcare.\nBenefits\n• Health & Wellness: Medical insurance, including a $0 premium HDHP plan for individuals, Dental, Vision, Telehealth and Virtual Primary Care Visits, OneMedical membership, Wellhub, and a $50 monthly benefit to improve your mental or physical health.\n• Financial Support: Stock options, 401(k) with a $2,000 match, FSA, HSA, and access to Origin Financial.\n• Work-Life: Flexible PTO, 12 weeks of paid parental leave with 2 weeks of transition time, $50 monthly connectivity reimbursement, and company-paid short-term disability, long-term disability, and life insurance, with additional voluntary benefits like supplemental life, AD&D, hospital indemnity, accident, and critical illness coverage.\n• Professional Support: $1,000 home office setup stipend and access to an Employee Assistance Program (EAP)\n\nCandidates from all backgrounds are encouraged to apply. We believe that solving America's healthcare problem requires leveraging America's greatest strength: our diversity. Healthcare affects everyone – and a team that includes people from all backgrounds and walks of life will be more effective at driving change than a homogeneous one. We are excited to build that kind of team at Nava.",
+              "apply_options": [
+                {
+                  "title": "Dynamite Jobs",
+                  "link": "https://dynamitejobs.com/company/nava2/remote-job/ai-engineer?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "DailyRemote",
+                  "link": "https://dailyremote.com/remote-job/principal-engineer-center-of-excellence-4632267?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "RemoteFront",
+                  "link": "https://www.remotefront.com/remote-jobs/zscaler-principal-engineer-center-of-excellence-rjdko?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Ladders",
+                  "link": "https://www.theladders.com/job/principal-engineer-center-of-excellence-zscaler-virtual-travel_85793878?ir=1&utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Remotive",
+                  "link": "https://remotive.com/remote/jobs/software-development/principal-engineer-center-of-excellence-3768529?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Lensa",
+                  "link": "https://lensa.com/job-v1/zscaler/remote/principal-engineer/e7b56561f36657c3008d109dcf42d7e0?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "NPloy",
+                  "link": "https://nploy.net/jobs/engineers-and-technical-occupations/remote/principal-engineer-center-of-excellence/221911-X?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Brenxor",
+                  "link": "https://brenxor.com/job-details-122669-principal-engineer,-center-of-excellence?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJBSSBFbmdpbmVlciwgUmVtb3RlIEpvYiIsImNvbXBhbnlfbmFtZSI6Ik5hdmEiLCJodGlkb2NpZCI6Ilc3bEtvTk5GUE1TT1BlMEVBQUFBQUE9PSJ9"
+            },
+            {
+              "title": "Senior AI Engineer (Remote)",
+              "company_name": "Orbital Career",
+              "location": "Anywhere",
+              "via": "Teal",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=ESemP83xWGqYnYgdAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_xXNsQrCMBCAYVz7CE43qmgjBRediojoYtEHKEk5kkh6F3In9D18YevyL9_wV99F1byQIhdob3AhHwmxwOqJIyuuYQd3diBoyxCACa7MPuHyFFSzHI0RSbUXtRqHeuDRMKHjybzZyT-9BFswJ6vYN4f9VGfyG3gUF9UmOM82zyJBF1XFfYoPW-jaH3UeIn6WAAAA&shmds=v1_ATWGeeP5_W3lc2HTx0KC6unUiNCI8BprtBl8e_JXsweVJiSuUA&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=ESemP83xWGqYnYgdAAAAAA%3D%3D",
+              "extensions": [
+                "Work from home",
+                "Full-time",
+                "Health insurance",
+                "Dental insurance"
+              ],
+              "detected_extensions": {
+                "work_from_home": true,
+                "schedule_type": "Full-time",
+                "health_insurance": true,
+                "dental_coverage": true
+              },
+              "description": "About the position\n\nSenior AI Engineer (Remote) Working with our business partners to create, improve and sustain industry and infrastructure. Orbital Engineering has been driven by this core purpose for more than 50 years - energizing Orbital team members and helping our clients solve challenging and complex problems with innovative engineering, inspection, and construction solutions. Orbital team members are guided by the fundamental beliefs of building trusted relationships, personal accountability, innovation, and excellence in everything we do. Orbital is looking for others to join our team to continue activating our purpose and embrace our values. Orbital Engineering is seeking a talented and motivated Senior AI Engineer with expertise in agentic systems, LLMs, and SLMs to join our dynamic team and contribute to the development of next-generation AI applications. This is a fully remote position within the United States. This role will focus on designing and implementing custom agentic workflows that enable autonomous reasoning, decision-making, and multi-step execution across internal and external systems. You will play a key role in architecting intelligent agents capable of orchestrating tools, integrating with operational processes, and adapting to real-world environments. The ideal candidate has hands-on experience building or deploying agent-based systems, a strong foundation in modern AI pipelines, and the ability to work collaboratively with engineering, operations, and product teams to develop practical, scalable, workflow-driven solutions.\n\nResponsibilities\n• Algorithm Development: Architect, develop, and implement custom agentic workflows that enable autonomous reasoning, task execution, and decision-making across internal and external systems.\n• Tool and API Integration: Lead efforts in object detection, recognition, and tracking, utilizing state-of-the-art techniques to achieve superior performance.\n• Memory and Context Management: Develop and optimize long-term and short-term memory systems, retrieval strategies, and state management for persistent agent behavior.\n• Model Application and Tuning: Apply, fine-tune, and optimize LLMs, SLMs, and RAGs for task-specific workflows, using frameworks such as LangChain, AWS Bedrock Agents, or equivalent.\n• Performance Optimization: Improve agent reliability, response evaluation, latency, and reasoning accuracy through iterative testing, reinforcement, or structured feedback loops.\n• Collaboration: Collaborate closely with software engineers, data scientists, and product managers to integrate computer vision solutions into products and applications.\n• Testing and Evaluation: Develop and implement testing protocols to evaluate the performance, robustness, and reliability of computer vision models in diverse environments.\n• Documentation: Maintain thorough documentation of computer vision models, algorithms, and implementations for knowledge transfer and future development.\n\nRequirements\n• Education: Bachelor's/Master's/Ph.D. in Computer Science, Computer Vision, or a related field.\n• Experience: Minimum of five years of experience designing or deploying AI systems, with hands-on examples of agentic frameworks, LLM-based workflows, or automation pipelines.\n• Programming Skills: Proficient in programming languages such as Python, and experience with relevant libraries and frameworks (e.g., OpenCV).\n• LLM Knowledge: Strong understanding of prompting, fine-tuning, retrieval-augmented generation (RAG), evaluation methods, and deployment best practices.\n• Problem-Solving Skills: Ability to analyze complex AI Agent challenges and propose innovative solutions.\n• Proficient in Python, and modern workflow libraries (e.g. LangChain, FastAPI, PyTorch, Transformers).\n• Team Player: Excellent collaboration and communication skills to work effectively in a cross-functional team environment.\n• Adaptability: Ability to adapt to evolving technologies and contribute to a fast-paced, dynamic work environment.\n• Communication: Candidate must be fluent in the English language and able to communicate complex concepts with business leader\n\nNice-to-haves\n• Experience with computer vision\n• Speech-to-text / text-to-speech\n• Multimodal experience.\n\nBenefits\n• A commitment to excellence and hard work will be rewarded with a competitive salary, career advancement opportunities, and an excellent benefits package including medical, dental, vision, prescription drug, 401(k), and supplemental insurance.",
+              "job_highlights": [
+                {
+                  "title": "Qualifications",
+                  "items": [
+                    "The ideal candidate has hands-on experience building or deploying agent-based systems, a strong foundation in modern AI pipelines, and the ability to work collaboratively with engineering, operations, and product teams to develop practical, scalable, workflow-driven solutions",
+                    "Education: Bachelor's/Master's/Ph.D. in Computer Science, Computer Vision, or a related field",
+                    "Experience: Minimum of five years of experience designing or deploying AI systems, with hands-on examples of agentic frameworks, LLM-based workflows, or automation pipelines",
+                    "Programming Skills: Proficient in programming languages such as Python, and experience with relevant libraries and frameworks (e.g., OpenCV)",
+                    "LLM Knowledge: Strong understanding of prompting, fine-tuning, retrieval-augmented generation (RAG), evaluation methods, and deployment best practices",
+                    "Problem-Solving Skills: Ability to analyze complex AI Agent challenges and propose innovative solutions",
+                    "Proficient in Python, and modern workflow libraries (e.g. LangChain, FastAPI, PyTorch, Transformers)",
+                    "Team Player: Excellent collaboration and communication skills to work effectively in a cross-functional team environment",
+                    "Adaptability: Ability to adapt to evolving technologies and contribute to a fast-paced, dynamic work environment",
+                    "Communication: Candidate must be fluent in the English language and able to communicate complex concepts with business leader",
+                    "Experience with computer vision",
+                    "Speech-to-text / text-to-speech"
+                  ]
+                },
+                {
+                  "title": "Benefits",
+                  "items": [
+                    "A commitment to excellence and hard work will be rewarded with a competitive salary, career advancement opportunities, and an excellent benefits package including medical, dental, vision, prescription drug, 401(k), and supplemental insurance"
+                  ]
+                },
+                {
+                  "title": "Responsibilities",
+                  "items": [
+                    "This role will focus on designing and implementing custom agentic workflows that enable autonomous reasoning, decision-making, and multi-step execution across internal and external systems",
+                    "You will play a key role in architecting intelligent agents capable of orchestrating tools, integrating with operational processes, and adapting to real-world environments",
+                    "Algorithm Development: Architect, develop, and implement custom agentic workflows that enable autonomous reasoning, task execution, and decision-making across internal and external systems",
+                    "Tool and API Integration: Lead efforts in object detection, recognition, and tracking, utilizing state-of-the-art techniques to achieve superior performance",
+                    "Memory and Context Management: Develop and optimize long-term and short-term memory systems, retrieval strategies, and state management for persistent agent behavior",
+                    "Model Application and Tuning: Apply, fine-tune, and optimize LLMs, SLMs, and RAGs for task-specific workflows, using frameworks such as LangChain, AWS Bedrock Agents, or equivalent",
+                    "Performance Optimization: Improve agent reliability, response evaluation, latency, and reasoning accuracy through iterative testing, reinforcement, or structured feedback loops",
+                    "Collaboration: Collaborate closely with software engineers, data scientists, and product managers to integrate computer vision solutions into products and applications",
+                    "Testing and Evaluation: Develop and implement testing protocols to evaluate the performance, robustness, and reliability of computer vision models in diverse environments",
+                    "Documentation: Maintain thorough documentation of computer vision models, algorithms, and implementations for knowledge transfer and future development"
+                  ]
+                }
+              ],
+              "apply_options": [
+                {
+                  "title": "Teal",
+                  "link": "https://www.tealhq.com/job/senior-ai-engineer_7ea1aa8524b454b4f1c2aecbf0e6d57e28d26?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Jobgether",
+                  "link": "https://jobgether.com/offer/69aabafe0c855bd92b77e4b3-senior-ai-engineer-remote?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Jooble",
+                  "link": "https://jooble.org/jdp/-8028073511323045872?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Pangian",
+                  "link": "https://pangian.com/remote/job/senior-software-engineer-ai-product-remote-1?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Jobright",
+                  "link": "https://jobright.ai/jobs/info/699612c1e0bddb6acac47282?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Remote Jobs USA",
+                  "link": "https://strivetasks.com/job/881000?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Adzuna",
+                  "link": "https://www.adzuna.com/details/5658338284?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Linkflex",
+                  "link": "https://linkflex.net/job/598314?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJTZW5pb3IgQUkgRW5naW5lZXIgKFJlbW90ZSkiLCJjb21wYW55X25hbWUiOiJPcmJpdGFsIENhcmVlciIsImFkZHJlc3NfY2l0eSI6IlBpdHRzYnVyZ2gsIFBBIiwiaHRpZG9jaWQiOiJFU2VtUDgzeFdHcVluWWdkQUFBQUFBPT0ifQ=="
+            },
+            {
+              "title": "Remote - AI Engineer : Claude AI Factory Builder",
+              "company_name": "VAMS Technologies LLC",
+              "location": "Anywhere",
+              "via": "Indeed",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=fujOJJDqOsKtXwefAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_xXJsQ6CMBCA4bjyCE6XuBkBY-KCE6ISDS5KjBsp5dLWlB7plQSfyZdUl3_4_ugzi8ob9hQQYsjPcHTKOEQPGRRWjB3-8SRkIP-G_Whs93sxXKgFRuGlBnJQEimL850OYeAsTZltojiIYGQiqU_JYUtT-qKW_2lYC4-DFQGbzXY9JYNTy8Ujv96hRqkdWVIGGaqqAOPgIKwVvIL6-QWO1f_vrgAAAA&shmds=v1_ATWGeePyDcDybTN8v0nii6g4GoiAXxq6u6Lqa0kqIDHFKNPDyA&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=fujOJJDqOsKtXwefAAAAAA%3D%3D",
+              "extensions": [
+                "5 days ago",
+                "Work from home",
+                "Part-time"
+              ],
+              "detected_extensions": {
+                "posted_at": "5 days ago",
+                "work_from_home": true,
+                "schedule_type": "Part-time"
+              },
+              "description": "Only direct W2 candidates, please Claude AI Factory Builder 1. Overview Seeking highly execution-oriented builders to design, develop, and deploy AI-enabled tools, agents, and workflows that scale across consulting delivery. This contractor role focuses on shipping working artifacts, iterating quickly, and operating effectively in ambiguous environments. 2.\n\nEngagement Details Role Type: Contractor Location: Flexible (Remote preferably from Dallas, TX or Austin, TX) Start Date: ASAP Initial Duration: 6–12 months (extendable based on performance) 3. Role Summary The AI Factory Builder will break apart real consulting workflows, identify leverage points for automation or augmentation, and build AI-powered solutions, including Claude Code-based agents and other GenAI tools. Success is measured by shipped assets, adoption, and measurable delivery impact. 4.\n\nRequired Profile Characteristics: Demonstrated Builders Tangible examples of shipped AI-enabled tools End-to-end ownership (problem ? build ? deploy ? iterate) Evidence of adoption or measurable impact Applied GenAI Experience Hands-on experience with Claude / Markdown-based development Experience building agents, workflows, or automation tools Comfort experimenting with emerging AI tooling Product with Execution Hybrid Ability to translate ambiguous business challenges into concrete builds Comfort operating without rigid requirements Bias toward experimentation over documentation Ideal candidate : Demonstrated execution and shipped artifacts Applied GenAI / agentic development experience Product mindset and systems thinking Ambiguity tolerance and independence Communication clarity Only direct W2 candidates, please",
+              "job_highlights": [
+                {
+                  "title": "Qualifications",
+                  "items": [
+                    "iterate) Evidence of adoption or measurable impact Applied GenAI Experience Hands-on experience with Claude / Markdown-based development Experience building agents, workflows, or automation tools Comfort experimenting with emerging AI tooling Product with Execution Hybrid Ability to translate ambiguous business challenges into concrete builds Comfort operating without rigid requirements Bias toward experimentation over documentation Ideal candidate : Demonstrated execution and shipped artifacts Applied GenAI / agentic development experience Product mindset and systems thinking Ambiguity tolerance and independence Communication clarity Only direct W2 candidates, please"
+                  ]
+                },
+                {
+                  "title": "Responsibilities",
+                  "items": [
+                    "Overview Seeking highly execution-oriented builders to design, develop, and deploy AI-enabled tools, agents, and workflows that scale across consulting delivery",
+                    "This contractor role focuses on shipping working artifacts, iterating quickly, and operating effectively in ambiguous environments",
+                    "Engagement Details Role Type: Contractor Location: Flexible (Remote preferably from Dallas, TX or Austin, TX) Start Date: ASAP Initial Duration: 6–12 months (extendable based on performance) 3",
+                    "Role Summary The AI Factory Builder will break apart real consulting workflows, identify leverage points for automation or augmentation, and build AI-powered solutions, including Claude Code-based agents and other GenAI tools",
+                    "Success is measured by shipped assets, adoption, and measurable delivery impact"
+                  ]
+                }
+              ],
+              "apply_options": [
+                {
+                  "title": "Indeed",
+                  "link": "https://www.indeed.com/viewjob?jk=0d8e07d711c7a833&utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "MySmartPros",
+                  "link": "https://www.mysmartpros.com/remotepro/job/1705482?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJSZW1vdGUgLSBBSSBFbmdpbmVlciA6IENsYXVkZSBBSSBGYWN0b3J5IEJ1aWxkZXIiLCJjb21wYW55X25hbWUiOiJWQU1TIFRlY2hub2xvZ2llcyBMTEMiLCJhZGRyZXNzX2NpdHkiOiJEYWxsYXMsIFRYIiwiaHRpZG9jaWQiOiJmdWpPSkpEcU9zS3RYd2VmQUFBQUFBPT0ifQ=="
+            },
+            {
+              "title": "AI Engineer, Applied ML",
+              "company_name": "Perplexity",
+              "location": "Anywhere",
+              "via": "DailyRemote",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=o9xPfrRAbE5UetM6AAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_xXEsQoCMQwA0L2f4JRZtBXBRacbRBQF_-Boa2grvSY0GXp_L77hmdXY6Q7XlkpD7DuYmGvBD7yesIcHBRD0PWagBjeiVHFzyaosZ-dEqk2iXku0kRZHDQMN96Ug_2bJviNXrzgfT4dhuaWteWPniqPo-gPoemoCewAAAA&shmds=v1_ATWGeePm3Z1Smsrf6tb_lpIaVLLHvwzEjQ19BO6TJ2dBObjiWw&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=o9xPfrRAbE5UetM6AAAAAA%3D%3D",
+              "thumbnail": "https://serpapi.com/searches/69b50abb4c437f14a4531728/images/0dKrpVNgS1-urLQvursg8FlLY_pteFcckxcPpDC5j9I.png",
+              "extensions": [
+                "Work from home",
+                "Full-time"
+              ],
+              "detected_extensions": {
+                "work_from_home": true,
+                "schedule_type": "Full-time"
+              },
+              "description": "Perplexity is looking for an Applied ML Engineer to design, build, and iterate on cutting-edge AI models powering our core experience. As an expert in machine learning and artificial intelligence, you will develop scalable and impactful solutions for user personalization, query understanding, and content discovery - fulfilling the curiosity of millions of users across the globe.\n\nKey Responsibilities\n• Apply state-of-the-art ML and LLM techniques to solve problems spanning:\n• Personalization (LLM memory, context summarization, retrieval and ranking);\n• Query Understanding (intent modeling, rewriting, agentic decomposition);\n• Content Discovery (feed ranking and surfacing)\n• Rigorously evaluate LLM/ML models with both offline and online techniques, designing experiments and metrics that provide deep insight into quality and impact.\n• Own the entire model lifecycle from research to production: data analysis, modeling, evaluation, offline/online A/B testing, and iterative improvement.\n• Collaborate cross-functionally with engineers, PMs, data scientists, and designers to ensure our AI drives meaningful product improvements.\n• Stay at the forefront of ML/AI innovation by evaluating and incorporating emerging research and algorithms into the product lifecycle.\n\nPreferred Qualifications\n• 5+ years experience building and shipping robust ML/AI models for large-scale, user-facing or data-driven products.\n• Deep expertise in deep learning (PyTorch, TensorFlow, JAX), LLMs, information retrieval, content summarization, recommendation systems, NLP, and/or ranking.\n• Strong software engineering skills (Python, production-quality codebases, collaborative development).\n• In-depth experience with the full ML lifecycle: data analysis, feature engineering, iterative model development, rigorous evaluation, and ongoing monitoring/improvement.\n• Proven collaborator and communicator; excels in high-velocity, cross-functional teams.\n• Curious, driven by end-user/product impact, and passionate about advancing the state of applied ML and AI.\n• BS, MS, or PhD in Computer Science, Engineering, or related field (or equivalent experience).\n\nBonus Points For\n• Experience with LLM prompt engineering, Retrieval-augmented generation (RAG) based systems.\n• Experience in large scale user-centric and content-centric personalization challenges (user modeling, retrieval, content ranking, etc).\n• Open-source or published contributions in ML, NLP, IR, or relevant research fields.",
+              "apply_options": [
+                {
+                  "title": "DailyRemote",
+                  "link": "https://dailyremote.com/remote-job/ai-engineer-applied-ml-4205769?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Jobs",
+                  "link": "https://us.jobrapido.com/jobpreview/7654969786320814080?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "ApplyBlast",
+                  "link": "https://applyblast.com/j/ai-solution-architect-palo-alto/697fbe1b7dc90b56f352dd4e?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJBSSBFbmdpbmVlciwgQXBwbGllZCBNTCIsImNvbXBhbnlfbmFtZSI6IlBlcnBsZXhpdHkiLCJodGlkb2NpZCI6Im85eFBmclJBYkU1VWV0TTZBQUFBQUE9PSJ9"
+            },
+            {
+              "title": "AI Engineering Lead at Aios Medical — Remote, $80k-$120k/year inc equity",
+              "company_name": "Aios Medical",
+              "location": "Anywhere",
+              "via": "Y Combinator",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=Ijw2Ae9Xt3GTEUelAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_03OMQ6CQBBA0dgST2A1BZURFklMjFYUxmi08QJkWSbLCuwgMybQeQjP4aE8idrZ_OJVP3hNAp0dYOet84i98xZOqEvQApkjhjOWzugG3o8nXLAlwQWE66SOwmWa1GpE3YPzBvB2dzJCBEcqgL9qKiAPeyLb4GxbiXS8UYq5iS2LFmdiQ60ijwUN6koF_5JzpXvsGi2Yp6tkiDtv59P_kQ_Qn0oIsQAAAA&shmds=v1_ATWGeeMsnpDVYNmIIWOt4T6udBCZDsi8MHiarSg7HiEiwIPidw&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=Ijw2Ae9Xt3GTEUelAAAAAA%3D%3D",
+              "thumbnail": "https://serpapi.com/searches/69b50abb4c437f14a4531728/images/o4roqTBKtm-BY26J-NOtyxQAW4ZhqToCTbs5cKmnk7w.png",
+              "extensions": [
+                "Work from home",
+                "Full-time"
+              ],
+              "detected_extensions": {
+                "work_from_home": true,
+                "schedule_type": "Full-time"
+              },
+              "description": "About Aios Medical\n\nOur overarching mission is to accelerate the mass-market adoption of consumer biotech products so every human can live at least 100 healthy years. Our immediate focus is excess bodyweight. We are increasing the accessibility of GLP-1 medications to accelerate their take-up to help solve obesity worldwide.\n\nTo do that, we’re building an AI-powered clinical operating system: ClinicOS. ClinicOS makes it effortless for consumer brands to easily offer direct-to-patient healthcare, globally. We work with external Brand Partners, as well as using this infrastructure to scale our own internal consumer healthcare brands.\n\nSince we launched Fella Health in the US in June 2021, Fella has positioned itself as no-nonsense weight loss for busy bigger guys. Today, we operate multiple brands across the US & UK — our two biggest are Fella Health (US & UK) & Bolt Pharmacy (UK).\n\nOur infrastructure will have served 100 million patients worldwide by 2035. We’ll then use that direct-to-patient infrastructure to serve next-gen biotech products at-scale to increase the proportion of humans living at least 100 healthy years.\n\nIn so doing, we’ll become the world’s first trillion dollar healthcare company.\n\nHow far along are we?\n\nWe’ve grown >2000x since Aug 2021, >200x since Aug 2022, >20x since Aug 2023. We’re >$50M/yr revenue. We’ve been cashflow positive since June 2023. We’re >10,000 customers with high NPS.\n\nWe’re a young startup and we’re just getting started. This is still Day 1 and all our work is ahead of us.\n\nWe're backed by top healthcare & consumer investors:\n• Y Combinator\n• Global Founders Capital — backed Facebook, Slack, LinkedIn, Revolut, Rocket Internet\n• AngelList Early Stage Fund (backed by Naval Ravikant)\n• BrandProject (venture-builder behind 2 unicorns)\n• The founders of Indeed, Curative (unicorn), Alan (unicorn), Kaia Health (>$300mil valuation), Vouch Insurance (>$500mil valuation), Not Boring (Packy McCormick)\n\nYou can read more about working with us here: Working at Aios Medical https://fella.notion.site/working-at-aios-medical\n\nBeing an AI Engineer at Aios Medical\n\nAs AI Engineering Lead at Aios Medical, you'll architect our AI-first future. You'll own the entire AI strategy across our ClinicOS platform, transforming how millions access healthcare through intelligent automation.\n\nYou'll work directly with me, Gzim (our Head of Engineering), our CEO (Richie Cartwright) and the rest of the AI engineering team to build AI systems that deliver world-class healthcare at software scale.\n\nThis role combines deep technical expertise with strategic vision. You'll ship production AI while defining our long-term roadmap. You'll automate clinical workflows, build AI assistants that enhance our providers, and create systems that scale to 100 million patients.\n\nIf you're excited by making healthcare radically more accessible through AI, can build LLM reliable LLM powered apps, and want your work to directly impact people - this role is for you.\n\nThis is a full-time, fully remote role. You must thrive in intense, high-velocity environments. This will be the most impactful work of your career.\n\nKey Responsibilities\n\nYou'll build and lead our AI systems across the entire company. We need someone who can ship production AI while keeping it simple, reliable, and actually useful. You'll work across clinical, growth, and operations - wherever AI can make us 10x better\n• Core AI infrastructure: Build a model-agnostic AI platform that lets us switch between OpenAI, Anthropic, and open-source models seamlessly. Set up robust A/B testing to optimize performance and costs. Create intelligent routing that matches tasks to the right models. Implement comprehensive monitoring and ensure high reliability with proper fallbacks.\n• AI-powered clinical care: Drive AI adoption across our clinical operating system. Find the manual processes that slow us down and automate them intelligently. Create AI assistants that make our clinical team more effective. Measure impact rigorously - every feature must demonstrably improve patient outcomes and operational efficiency.\n• AI-powered growth: Leverage AI to transform our conversion funnel from personalized outreach sequences to AI sales agents that close deals. Source new tools like AI video generation, voice synthesis, and behavioral prediction models and adapt them to our specific needs & infrastructure. Target human-level conversion rates while removing all manual touch-points.\n• Data & experimentation: Be genuinely obsessed with data - it should be your default way of thinking. Study our datasets to identify AI opportunities, build lightweight MVPs in days not months, and run controlled tests with clear KPIs. Create feedback loops that tell us within weeks if something works. Scale winners, kill losers, and always let data drive decisions over intuition.\n\nNeed to Have\n• Have 6+ years of highly relevant experience in software engineering with a focus on AI and machine learning\n• Have strong experience building production applications powered by LLMs. Prompt and context engineering, RAG systems, model fine-tuning and evaluation frameworks.\n• Possess strong programming skills using Typescript and/or Python\n• Have strong experience designing and building modern, customer-facing API’s\n• Are comfortable building user-friendly interfaces using React or similar frameworks\n• Have experience leading engineering team members\n\nNice to Have\n• Experience with AI/ML infrastructure including vector databases, embedding models, and orchestration frameworks\n• Have built evaluation and monitoring systems for LLM applications in production\n• Have experience building large-scale data pipelines and distributed systems\n• Have experience with cloud platforms (AWS) at enterprise scale\n• Have a CS degree or equivalent experience\n• Have open source contributions\n\nOur cultural standards\n\nThese are the core cultural standards to which we hold ourselves & our team-members at Fella:\n\nThese are the core cultural standards to which we hold ourselves & our team-members:\n• Belief in the mission: We will have served 100 million patients by the end of 2035 and we transform the life of most patients who join. We have a lot of work to do. We are obsessed with our patients and are dedicated to the mission.\n• Unwavering integrity: We are at the frontier, so we often live in ambiguity with no trodden path. When we can’t look to others for guidance, we must maintain impeccable ethics and unwavering integrity.\n• Only the paranoid survive: Bad sh*t is coming. By joining us, you’re choosing to sail straight towards the storms with unhesitating conviction. However much we’ve already done, however far we’ve already come — it’s still Day 1 and all our work is ahead of us.\n• If we’re average we fail: We are only interested in “insanely great”, a focus on the quality of our execution that in everyday life would be considered pathological. We have a dedication to excellence and reject incompetence.\n• Commitment to candor: That which can be destroyed by the truth should be. You get full transparency from the company and the company expects full transparency from you. We never say anything about someone that we wouldn’t say to them directly. We give feedback with love and do not need to protect people from fleeting physical sensations.\n• A maniacal sense of urgency: We execute at an intensity that most people think is impossible. Speed is critical and we need things done yesterday. We all work very hard and in such a competitive world there really is no other way to win.\n• Enduring frugality: We are frugal. We hate being wasteful and we are anti-luxury. A culture of cheapness keeps us young. We spend our cash wisely & carefully — in a way that would make our grandmas proud.\n• Bulldozing barriers: The world is malleable and we shape it. We truly believe this and act accordingly. We are relentlessly resourceful and are at the mercy of no-one but ourselves. You’ll be shocked how capable you are and how much you can achieve.\n• Keep your head down: We’re boring people doing exciting work. We don’t chase short-term status — we ignore short-term dopamine hits and focus on what matters. Outsiders will underestimate us and we revel in that.\n• The power of focus: We live in a world of power laws and we cannot overestimate the unimportance of practically everything. Know your One Thing, and nail it.\n\n🎯 _“You just build a f_ing amazing experience. Make each step amazing. Make every decision in the long term interest of the customer. Give the customer massively more value than you take.”*\n\nCompensation & Benefits\n• Compensation: $80k-$120k/year (cash comp + equity)\n• Vacation: generous time-off with a yearly minimum\n• Remote: our team is fully distributed across the world and functions fully remotely\n• Healthcare: comprehensive medical insurance\n• Professional development: budget for books, courses, coaching ($600/yr)\n• Personal wellness: budget for gym, health apps ($600/yr)\n• Equipment: WFH gear provided as needed, inc Macbook (>$1000)\n• What are we missing? We're still early so you get to shape our culture.",
+              "apply_options": [
+                {
+                  "title": "Y Combinator",
+                  "link": "https://www.ycombinator.com/companies/aios-medical/jobs/017Cna8-ai-engineering-lead-at-aios-medical-remote-80k-120k-year-inc-equity?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Career Vault",
+                  "link": "https://careervault.io/de/remote/fella-health-yc-w20-s21-15066/data/ai-engineer-growth-clinicos-at-aios-medical-remote-35k-56k-yr-inc-equity-remote-kosovo-5299640/?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Winzons.com",
+                  "link": "https://usa.winzons.com/job/ai-engineering-lead-at-aios-medical-remote-80k-120k-year-inc-equity/?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJBSSBFbmdpbmVlcmluZyBMZWFkIGF0IEFpb3MgTWVkaWNhbCDigJQgUmVtb3RlLCAkODBrLSQxMjBrL3llYXIgaW5jIGVxdWl0eSIsImNvbXBhbnlfbmFtZSI6IkFpb3MgTWVkaWNhbCIsImh0aWRvY2lkIjoiSWp3MkFlOVh0M0dURVVlbEFBQUFBQT09In0="
+            },
+            {
+              "title": "Remote - GEN AI Engineer $86/hr Srinivasa Kandi",
+              "company_name": "VALIANT TECHNOLOGIES LLC",
+              "location": "Anywhere",
+              "via": "Techfetch",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=D5nPcDjnO9ljqtRzAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_yXOsQrCMBRAUVz7CU5vEAfRRgRFdCol1mppwRbXktZHEmnzShKkP-U_qrjc6Qw3eE-C0w178ggrSHgOUQrcSG0QLcz2O6YslFYb_RJOwFWYh_7CCzXgUNhWARlIiGSH06PyfnAHxpzrQum88LoNW-oZGWxoZE9q3C-1U8Li0AmP9Wa7HsPByMX8HmVplFdQ8ficF1mRpLyELItBG_gPLqG4fQBCKuCYsAAAAA&shmds=v1_ATWGeeMsOBgA5zSkt77pHibX4YHcK7joGTPVU8FIRlxLhFGA-Q&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=D5nPcDjnO9ljqtRzAAAAAA%3D%3D",
+              "extensions": [
+                "Work from home",
+                "Contractor"
+              ],
+              "detected_extensions": {
+                "work_from_home": true,
+                "schedule_type": "Contractor"
+              },
+              "description": "Role: – GEN AI Engineer\n\nBill Rate: $86/hour C2C\n\nLocation: Remote\n\nDuration: 12+ months/ long-term\n\nInterview Criteria: Telephonic + Skype\n\nDirect Client Requirement\n\nJob Details\n\n· Analytics, AI, machine learning, natural language processing (NLP), natural language understanding (NLU), large language models (LLMs)\n\n· Generative AI prompt engineering and tuning\n\n· Design of model performance metrics and optimization\n\n· Intermediate to Advanced level Python coding\n\n· SQL\n\n· Working knowledge of LLM models like LLaMA 2, Mistral 7B etc.\n\n· Intents, entities, dialogs, actions, and related chat bot concepts are a plus\n\n· Strong ability to learn AI concepts and experiment with new libraries and models for various use cases\n\n· Self-starter with excellent communication skills\n\nNote: If you are interested, please share your updated resume and suggest the best number & time to connect with you. If your resume is shortlisted, one of our IT Recruiter from my team will contact you as soon as possible\n\nSrinivasa Reddy Kandi\n\nClient Delivery Manager\n\nValiant Technologies LLC\n\nEqual Opportunity Employer:\n\nWe are an equal opportunity employer. All aspects of employment including the decision to hire, promote, discipline, or discharge, will be based on merit, competence, performance, and business needs. We do not discriminate based on race, color, religion, marital status, age, national origin, ancestry, physical or mental disability, medical condition, pregnancy, genetic information, gender, sexual orientation, gender identity or expression, national origin, citizenship/ immigration status, veteran status, or any other status protected under federal, state, or local law",
+              "job_highlights": [
+                {
+                  "title": "Qualifications",
+                  "items": [
+                    "Duration: 12+ months/ long-term",
+                    "Intermediate to Advanced level Python coding",
+                    "SQL",
+                    "Working knowledge of LLM models like LLaMA 2, Mistral 7B etc",
+                    "Strong ability to learn AI concepts and experiment with new libraries and models for various use cases",
+                    "Self-starter with excellent communication skills"
+                  ]
+                },
+                {
+                  "title": "Benefits",
+                  "items": [
+                    "Bill Rate: $86/hour C2C"
+                  ]
+                },
+                {
+                  "title": "Responsibilities",
+                  "items": [
+                    "Analytics, AI, machine learning, natural language processing (NLP), natural language understanding (NLU), large language models (LLMs)",
+                    "Generative AI prompt engineering and tuning",
+                    "Design of model performance metrics and optimization"
+                  ]
+                }
+              ],
+              "apply_options": [
+                {
+                  "title": "Techfetch",
+                  "link": "https://www.techfetch.com/job-description/gen-ai-engineer-86-hr-srinivasa-kandi-remote-work-from-home-j3621110?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Remote Jobs USA",
+                  "link": "https://quickswoop.net/job/1301281?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Cinevprime.online",
+                  "link": "https://cinevprime.online/job/scrum-masterproject-manager-remote?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJSZW1vdGUgLSBHRU4gQUkgRW5naW5lZXIgJDg2L2hyIFNyaW5pdmFzYSBLYW5kaSIsImNvbXBhbnlfbmFtZSI6IlZBTElBTlQgVEVDSE5PTE9HSUVTIExMQyIsImFkZHJlc3NfY2l0eSI6IlJlbW90ZSwgT1IiLCJodGlkb2NpZCI6IkQ1blBjRGpuTzlsanF0UnpBQUFBQUE9PSJ9"
+            },
+            {
+              "title": "Remote AI/ML Software Engineer",
+              "company_name": "Jobgether",
+              "location": "Anywhere",
+              "via": "Teal",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=gbezwQdlhFuzdcRDAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_xXMsQrCMBAAUFz7CZ1uFmxE6KKTgxRFF4tzSeKZRNq70Duwn-EnG5c3vuq7qto7TqwIx7O5XaHnl37sjHCikAhxhg1c2IGgnX0EJuiYw4j1Iapm2RsjMjZB1GryjefJMKHjxbzZyZ9BYunyaBWHXbtdmkxhXZcyoMbSJ4IHJcUn9OVA-QGrZPF7kwAAAA&shmds=v1_ATWGeeM9yNDiUTuXyE9bF3VrCR-0J5izhoP1AnOjTncHNxaggg&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=gbezwQdlhFuzdcRDAAAAAA%3D%3D",
+              "extensions": [
+                "16 days ago",
+                "Work from home",
+                "Full-time",
+                "Health insurance"
+              ],
+              "detected_extensions": {
+                "posted_at": "16 days ago",
+                "work_from_home": true,
+                "schedule_type": "Full-time",
+                "health_insurance": true
+              },
+              "description": "About the position\n\nThis position is posted by Jobgether on behalf of a partner company. We are currently looking for a Remote AI/ML Software Engineer. In this role, you will design, build, and deploy secure and scalable software and data systems that directly support mission operations and analytics. As a hands-on engineer, you will not only enjoy writing code but also the challenge of solving real-world problems in secure, distributed environments. Your contributions will empower our partner in delivering advanced technology solutions, integrating people and processes to tackle complex challenges effectively. This position is pivotal in advancing the capabilities of mission applications by ensuring reliable and efficient software solutions.\n\nResponsibilities\n• Design and implement APIs, data pipelines, and simulation runtime logic for mission applications.\n• Develop software using modern programming languages such as Java, Python, C++, or TypeScript/Angular.\n• Write clean, testable, and maintainable code following secure coding practices.\n• Build and integrate modular microservices for improved scalability and maintainability.\n• Deploy containerized services using Docker, Kubernetes, and CI/CD pipelines.\n• Implement Infrastructure-as-Code and automation scripts for rapid deployment.\n• Contribute to secure deployments across hybrid or disconnected environments.\n• Develop distributed systems and data integration frameworks using message buses like Kafka or Redis.\n\nRequirements\n• Must be a U.S. citizen and willing to obtain and maintain a security clearance.\n• 6-10+ years of professional software engineering experience.\n• 3+ years of experience with DevSecOps and Zero-Trust processes in DoD environments.\n• Strong full-stack or systems engineering background.\n• Proficiency in one or more programming languages: Java, Python, C++, or TypeScript/Angular.\n• Experience with containerized, cloud-native solutions using Docker and Kubernetes.\n• Complete understanding of distributed systems and message buses.\n• Experience developing or integrating analytics and AI models into production systems.\n\nBenefits\n• Competitive salary and comprehensive benefits package.\n• Flexible remote work environment.\n• Professional development and training opportunities.\n• Contribution to impactful projects in mission-critical areas.\n• Collaborative and supportive team culture.",
+              "job_highlights": [
+                {
+                  "title": "Qualifications",
+                  "items": [
+                    "Must be a U.S. citizen and willing to obtain and maintain a security clearance",
+                    "6-10+ years of professional software engineering experience",
+                    "3+ years of experience with DevSecOps and Zero-Trust processes in DoD environments",
+                    "Strong full-stack or systems engineering background",
+                    "Proficiency in one or more programming languages: Java, Python, C++, or TypeScript/Angular",
+                    "Experience with containerized, cloud-native solutions using Docker and Kubernetes",
+                    "Complete understanding of distributed systems and message buses",
+                    "Experience developing or integrating analytics and AI models into production systems"
+                  ]
+                },
+                {
+                  "title": "Benefits",
+                  "items": [
+                    "Competitive salary and comprehensive benefits package",
+                    "Flexible remote work environment",
+                    "Professional development and training opportunities",
+                    "Contribution to impactful projects in mission-critical areas",
+                    "Collaborative and supportive team culture"
+                  ]
+                },
+                {
+                  "title": "Responsibilities",
+                  "items": [
+                    "In this role, you will design, build, and deploy secure and scalable software and data systems that directly support mission operations and analytics",
+                    "As a hands-on engineer, you will not only enjoy writing code but also the challenge of solving real-world problems in secure, distributed environments",
+                    "Your contributions will empower our partner in delivering advanced technology solutions, integrating people and processes to tackle complex challenges effectively",
+                    "Design and implement APIs, data pipelines, and simulation runtime logic for mission applications",
+                    "Develop software using modern programming languages such as Java, Python, C++, or TypeScript/Angular",
+                    "Write clean, testable, and maintainable code following secure coding practices",
+                    "Build and integrate modular microservices for improved scalability and maintainability",
+                    "Deploy containerized services using Docker, Kubernetes, and CI/CD pipelines",
+                    "Implement Infrastructure-as-Code and automation scripts for rapid deployment",
+                    "Contribute to secure deployments across hybrid or disconnected environments",
+                    "Develop distributed systems and data integration frameworks using message buses like Kafka or Redis"
+                  ]
+                }
+              ],
+              "apply_options": [
+                {
+                  "title": "Teal",
+                  "link": "https://www.tealhq.com/job/remote-ai-ml-software-engineer_7ea1a36d1a2639b60aa997dda8e94a42cd1ab?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Rise",
+                  "link": "https://joinrise.co/jobgether/remote-aiml-software-engineer-wrnx?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Jooble",
+                  "link": "https://jooble.org/jdp/8230767403316166023?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "BeBee",
+                  "link": "https://us.bebee.com/job/58079ef93ae3e969ec6093294520045a?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Talent.com",
+                  "link": "https://www.talent.com/view?id=6fd066a0ddf7&utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Jobs",
+                  "link": "https://us.jobrapido.com/jobpreview/7847640095074025472?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Jobs Trabajo.org",
+                  "link": "https://us.trabajo.org/job-2914-ed6cc902e8965841b57911941d9949f1?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Quick Job Alabama",
+                  "link": "https://quickjobalabama.com/job-details/-5309915564859034239?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJSZW1vdGUgQUkvTUwgU29mdHdhcmUgRW5naW5lZXIiLCJjb21wYW55X25hbWUiOiJKb2JnZXRoZXIiLCJhZGRyZXNzX2NpdHkiOiJVbml0ZWQgU3RhdGVzIiwiaHRpZG9jaWQiOiJnYmV6d1FkbGhGdXpkY1JEQUFBQUFBPT0ifQ=="
+            },
+            {
+              "title": "Remote Machine Learning/AI Engineer",
+              "company_name": "DS STREAM",
+              "location": "Anywhere",
+              "via": "No Fluff Jobs.",
+              "share_link": "https://www.google.com/search?ibp=htl;jobs&q=AI+Engineer+%0A+remote&htidocid=xFA-VTerm30ZdgosAAAAAA%3D%3D&hl=en-US&shndl=37&shmd=H4sIAAAAAAAA_xXJsQrCMBCAYRztIzjdLJiI4FKnQosodmndSxqOJJLehVyGPoAPbl3-4fur766qB1y4IPTG-kAILzSZAjndPKAjtxFmOMGTZ5BtWQ9McGd2EQ83X0qSWmuRqJwUU4JVlhfNhDOv-sOz_DOJNxlTNAWny_W8qkTuuG9HGN9D1_Q_ed5fAIcAAAA&shmds=v1_ATWGeeNlscgHahslEmuDO1g1mhk0dAKzkg0JLOZ9VvVm95Uyuw&source=sh/x/job/li/m1/1#fpstate=tldetail&htivrt=jobs&htiq=AI+Engineer+%0A+remote&htidocid=xFA-VTerm30ZdgosAAAAAA%3D%3D",
+              "extensions": [
+                "16 days ago",
+                "PLN 170 an hour",
+                "Work from home",
+                "Contractor"
+              ],
+              "detected_extensions": {
+                "posted_at": "16 days ago",
+                "salary": "PLN 170 an hour",
+                "work_from_home": true,
+                "schedule_type": "Contractor"
+              },
+              "description": "We are seeking a skilled AI/ML Engineer to join our team and drive impactful data solutions. You'll handle core data engineering tasks like data clean-up, loading, and access control, while building and maintaining advanced ML models using Azure ML. This is an exciting opportunity to work on real-world projects with cutting-edge tools.\n\nIdeal candidates have direct Azure ML experience, but strong performers from related fields will be considered. If you're passionate about scalable ML solutions and thrive in collaborative environments",
+              "apply_options": [
+                {
+                  "title": "No Fluff Jobs.",
+                  "link": "https://nofluffjobs.com/job/remote-machine-learning-ai-engineer-ds-stream-warsaw?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "Remotive",
+                  "link": "https://remotive.com/remote/jobs/ai-ml/machine-learning-ai-engineer-3981818?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "SimplyHired",
+                  "link": "https://www.simplyhired.com.br/job/G7R-U1fE2cdDa1PmaQUNSDbSzwyE_ExTHRbNQvsDOtxgIFv2V7zk0A?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                },
+                {
+                  "title": "LifeworQ",
+                  "link": "https://lifeworq.com/job/b1ca2ef8-c59c-43f5-9238-f183b4cd5fbb?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+                }
+              ],
+              "job_id": "eyJqb2JfdGl0bGUiOiJSZW1vdGUgTWFjaGluZSBMZWFybmluZy9BSSBFbmdpbmVlciIsImNvbXBhbnlfbmFtZSI6IkRTIFNUUkVBTSIsImh0aWRvY2lkIjoieEZBLVZUZXJtMzBaZGdvc0FBQUFBQT09In0="
+            }
+          ],
+          "serpapi_pagination": {
+            "next_page_token": "eyJmYyI6IkVzd0RDb3dEUVUxdU15MTVVMVZ0WWtjMVMxRTFVVEl5YkZWUlpVWlVTWE00VEdkVlZXbG1VbkpNUjFSVldXNUVhRTlUTnkxalpsSmFNSE5sY2tOU2FsRkVlR2RaTjJkV1NUQkRka3hNU0hsUk0wOXNTbk5oYkZkTmExWjZYMkZSYURkQlJuSTRWMWczTlVsdVJXNW9OREpaU2tzMU9UbDRUMTlzU1RjemNGcEpUVGhGV0RWM09IQlRXVzAwUlVkNVVITjVSa2xJZWxkTmFsSlFZa1pVTm5KaGNETTRYMHAwT1VkclptMVVVRlpNU0RoM1JITlRlRWhCYUUxVldVdFhZM05WUzNSVk0xRnFXV04zU25ReU5FcFhVVWRuTjBWa1JXWTVNa0pVZWpoWlZFZFRaVGRwWW5oclNXUk9iMjQ1WldVMmFtYzVaVWN5TVc5Q2NVUnVabDgyWjJ0RVlXeEVTelJWTmpkcE0xWllNbEpMWjJ4SmMzSkNXa0UxTVdoNFNIa3hkV2h1Ymprd05GSm9kVmgzUVZwS2FrTlVSVTlaU0ZBNWQxVnFiemgzWm1SVlJUVmZPR1JOU1dORlkyOTZhbTB5UlVGeE9VZFpUSEp3T0ZkbmFHYzRVV1prYTJWNWEzRnhVVUpCV0ZsQ09FbGpha0l3YldkVE4ycDJZVUp1UkU5S2VYQm9jRXA1Y21KTmJFTXRZMnd6RWhkM1VYRXhZV0psTkV4eVpsUTFUbTlRT1hZelJYbEJPQm9pUVVwTFRFWnRTbVpOWDNweVVGaHRNR0pWWHpoME9XdGljRGRvYkU4d1VUTldkdyIsImZjdiI6IjMifQ==",
+            "next": "https://serpapi.com/search.json?engine=google_jobs&google_domain=google.com&next_page_token=eyJmYyI6IkVzd0RDb3dEUVUxdU15MTVVMVZ0WWtjMVMxRTFVVEl5YkZWUlpVWlVTWE00VEdkVlZXbG1VbkpNUjFSVldXNUVhRTlUTnkxalpsSmFNSE5sY2tOU2FsRkVlR2RaTjJkV1NUQkRka3hNU0hsUk0wOXNTbk5oYkZkTmExWjZYMkZSYURkQlJuSTRWMWczTlVsdVJXNW9OREpaU2tzMU9UbDRUMTlzU1RjemNGcEpUVGhGV0RWM09IQlRXVzAwUlVkNVVITjVSa2xJZWxkTmFsSlFZa1pVTm5KaGNETTRYMHAwT1VkclptMVVVRlpNU0RoM1JITlRlRWhCYUUxVldVdFhZM05WUzNSVk0xRnFXV04zU25ReU5FcFhVVWRuTjBWa1JXWTVNa0pVZWpoWlZFZFRaVGRwWW5oclNXUk9iMjQ1WldVMmFtYzVaVWN5TVc5Q2NVUnVabDgyWjJ0RVlXeEVTelJWTmpkcE0xWllNbEpMWjJ4SmMzSkNXa0UxTVdoNFNIa3hkV2h1Ymprd05GSm9kVmgzUVZwS2FrTlVSVTlaU0ZBNWQxVnFiemgzWm1SVlJUVmZPR1JOU1dORlkyOTZhbTB5UlVGeE9VZFpUSEp3T0ZkbmFHYzRVV1prYTJWNWEzRnhVVUpCV0ZsQ09FbGpha0l3YldkVE4ycDJZVUp1UkU5S2VYQm9jRXA1Y21KTmJFTXRZMnd6RWhkM1VYRXhZV0psTkV4eVpsUTFUbTlRT1hZelJYbEJPQm9pUVVwTFRFWnRTbVpOWDNweVVGaHRNR0pWWHpoME9XdGljRGRvYkU4d1VUTldkdyIsImZjdiI6IjMifQ%3D%3D&q=AI+Engineer+%0A+remote"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Code in JavaScript": [
+      {
+        "json": {
+          "title": "ML/AI Engineer (432)",
+          "company": "Ubiminds",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "Recent",
+          "description": "Info on the ML/AI Engineer role\n\nWant to get to the next step in your international career? We can support you!\n\nUbiminds is a GPTW-certified, people-first company that partners with American software product companies to scale their development footprint. Ubi custom-curates Brazilian top 5% talent for their LATAM strategy, offering a unique combo of staff augmentation and employer-of-record services.\n\nUbiminds is assisting a fast-growing, API-first technology and data company building modern quoting, enrollment, and member-management products for the health insurance and employee benefits space. They are scaling their engineering organization and launching new ML/AI-powered capabilities across their platform.\n\nChallenge\n\nWe’re looking for a ML/AI Engineer to lead the company’s ML/AI engineering initiatives from the ground up.\n\nYou will be the first dedicated ML/AI engineer, driving the vision, roadmap, and technical execution of intelligent features across multiple products. This is a high-impact, founder-type role for someone who enjoys ambiguity, technical leadership, and building 0→1 systems inside a mature engineering team.\n\nThe engineering organization values high-quality code, strong collaboration, and disciplined software practices such as TDD, pair programming, static analysis, and defined architectural standards. You will work closely with Product, Ops, and cross-functional engineering squads to identify high-ROI AI opportunities and bring them to production.\n\nResponsibilities\n\n- Lead all ML/AI engineering efforts as the first dedicated member of this domain.\n\n- Design, build, and ship ML/AI-powered features across multiple products.\n\n- Partner closely with Product, Engineering, and Operations to identify high-value opportunities and convert them into production systems.\n\n- Own the full lifecycle of ML solutions: problem framing, prototyping, modeling, deployment, monitoring, and continuous improvement.\n\n- Establish best practices, tooling, and standards for ML/AI development, experimentation, and observability.\n\n- Build and improve data pipelines and feature stores to support robust ML workloads.\n\n- Collaborate in architecture reviews, roadmapping, and cross-team planning.\n\n- Mentor other engineers on ML/AI concepts and help grow the ML/AI team as the practice scales.\n\n- Contribute to a high-quality codebase using TDD, code review, and well-structured engineering practices.\n\nMandatory Skills\n\n- Strong track record of building and launching ML/AI systems in production environments (not only prototypes or research).\n\n- Experience across the entire ML lifecycle: data preparation, modeling, evaluation, deployment, and monitoring.\n\n- Hands-on experience with modern AI approaches such as LLMs, retrieval-augmented generation, and/or traditional ML algorithms.\n\n- 8–10+ years of software or ML engineering experience.\n\n- Proficiency in at least one major ML/AI development language (Python preferred).\n\n- Comfortable collaborating in a polyglot engineering environment (team heavily uses Ruby).\n\n- Experience building from 0→1 in ambiguous environments with high autonomy.\n\n- Strong communication skills and enthusiasm for transparent, positive collaboration.\n\nNice to Have\n\nExperience designing ML feature stores, embedding retrieval systems, or ML observability frameworks.\n\nFamiliarity with data-intensive APIs, large-scale data pipelines, or high-throughput backend systems.\n\nExposure to infrastructure supporting ML workloads (orchestration, monitoring, experiment tracking).\n\nExperience mentoring engineers or onboarding stakeholders into ML/AI practices.\n\nPassion for API-driven products and robust engineering standards.\n\nTeam & Environment\n\nHighly collaborative and senior engineering organization.\n\nStrong culture of continuous improvement (TDD, pairing, code reviews).\n\nClose partnership with Product for discovery, prioritization, and architecture planning.\n\nWork on impactful challenges related to data, APIs, and intelligent system design.\n\nHigh autonomy, modern engineering practices, and strong emphasis on technical excellence.\n\nAbout Ubiminds\n\nOur Culture\n\nPeople First. We are all about people!\n\nChallenge Yourself. Continuous improvement is in our essence.\n\nMake it Happen. We value attitude, ownership, and commitment.\n\nWe’re in This Together. We work, grow, and evolve as a team.\n\nAveraging on Awesome. We deliver high-quality services and exceed expectations.\n\nKeep it Real. Honesty, transparency, and openness — always.\n\nPerks and Benefits\n\nAs a Senior Data Engineer @Ubiminds, you:\n\nAre placed in a product-based company, treated like a full-time team member.Count on our full back-office support: career guidance, HR, and concierge services.\n\nEnjoy our remote-first policy.Get your own MacBook (no BYOD here!).\n\nAccess tech talks, chapter meetings, and a strong community of top engineers.\n\nImprove your English through free lessons with a native English speaker.\n\nEarn a referral bonus when recommending new Ubiminders.\n\nWant office vibes sometimes? Our Florianópolis HQ is open — snacks, massages, drinks, and games included.\n\nHow our process works\n\nInterview with Tech Recruiter – chat about the role + your experience.\n\nTech Assessment – behaviour and code assessment\n\nAssessment Review – Ubiminds CS Manager reviews.\n\n30-min Interview with Hiring ManagerOffer (yay!)\n\nBackground check required over the process.",
+          "apply_link": "https://dailyremote.com/remote-job/ml-ai-engineer-432-4309927?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "Machine Learning/AI Engineer (LATAM Remote)",
+          "company": "UP.Labs",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "3 days ago",
+          "description": "Overview:\nUP.Labs is a dynamic venture studio dedicated to building innovative startup companies from the ground up. Our team thrives on solving complex problems, driving technological advancements, and creating impactful digital products.\nWe're seeking a highly skilled professional to join our growing team and contribute to our mission of launching the next wave of successful startups.\n﻿\nTechnical Challenge:\nAs a Machine Learning Engineer at UP.Labs, You will design, develop, and deploy advanced machine learning and generative AI solutions that drive innovation across our venture portfolio. Your work will span the full ML lifecycle—from data pipeline architecture and model development to production deployment and optimization on cloud platforms. This is a hands-on role requiring strong technical expertise, creativity, and a passion for innovation in the transportation industry.\n\nIn this role you will:\n• Lead the development and deployment of computer vision solutions (image classification, object detection, segmentation, OCR) alongside scalable machine learning systems including predictive models, recommendation systems, and advanced analytics pipelines.\n• Design and build scalable backend systems and APIs that serve ML models and integrate with data infrastructure.\n• Collaborate with data scientists, software engineers, and business stakeholders to identify opportunities for machine learning applications.\n• Implement end-to-end ML workflows, including data preparation, model training, evaluation, and deployment.\n• Develop and maintain production-grade ML systems, ensuring reliability and accuracy over time.\n• Conduct thorough model testing, validation, and monitoring to ensure accuracy and stability.\n• Stay current with the latest advancements in machine learning, artificial intelligence, and cloud technologies.\n\nRequired Skills:\n• Strong experience in computer vision, including image classification, object detection, segmentation, OCR, and deploying vision-based models into production environments.\n• Strong proficiency in machine learning systems, with extensive experience in scalable model deployment, feature engineering, and ML operations.\n• Solid backend development skills with the ability to build robust, scalable systems that support ML workloads.\n• Advanced Python programming skills for machine learning, data processing, and backend development.\n• Deep expertise in Generative AI technologies, including LLMs, prompt engineering, and AI application development.\n• Strong experience with PostgreSQL for data storage, querying, and database optimization.\n• Proficiency with Databricks for big data processing, collaborative ML development, and pipeline orchestration.\n\nPreferred Expertise:\n• Working knowledge of Google Cloud Platform (GCP) for deploying and managing ML infrastructure.\n• Familiarity with Amazon Web Services (AWS) for cloud-based ML solutions.\n• Experience with Microsoft Azure for enterprise-scale ML deployments.\n\nUP.Labs Summary:\nWe build high-growth technology startups that enable faster, cleaner, and safer movement of people and goods. Our vision is to transform the moving world by pairing leading corporations and entrepreneurs with a proven methodology for launching and scaling software and hardware companies.\nWe work with corporate investors over a multi-year period to launch a portfolio of mobility-focused ventures. Our team is dedicated to the first year of a new venture’s life cycle, from ideation to minimum viable product build (and beyond) to recruiting and hiring the full-time team who will scale the business.\n\nLocation: Remote\n\n--- HIGHLIGHTS ---\nQualifications:\n• Strong experience in computer vision, including image classification, object detection, segmentation, OCR, and deploying vision-based models into production environments\n• Strong proficiency in machine learning systems, with extensive experience in scalable model deployment, feature engineering, and ML operations\n• Solid backend development skills with the ability to build robust, scalable systems that support ML workloads\n• Advanced Python programming skills for machine learning, data processing, and backend development\n• Deep expertise in Generative AI technologies, including LLMs, prompt engineering, and AI application development\n• Strong experience with PostgreSQL for data storage, querying, and database optimization\n• Proficiency with Databricks for big data processing, collaborative ML development, and pipeline orchestration\n\nResponsibilities:\n• As a Machine Learning Engineer at UP.Labs, You will design, develop, and deploy advanced machine learning and generative AI solutions that drive innovation across our venture portfolio\n• Your work will span the full ML lifecycle—from data pipeline architecture and model development to production deployment and optimization on cloud platforms\n• This is a hands-on role requiring strong technical expertise, creativity, and a passion for innovation in the transportation industry\n• Lead the development and deployment of computer vision solutions (image classification, object detection, segmentation, OCR) alongside scalable machine learning systems including predictive models, recommendation systems, and advanced analytics pipelines\n• Design and build scalable backend systems and APIs that serve ML models and integrate with data infrastructure\n• Collaborate with data scientists, software engineers, and business stakeholders to identify opportunities for machine learning applications\n• Implement end-to-end ML workflows, including data preparation, model training, evaluation, and deployment\n• Develop and maintain production-grade ML systems, ensuring reliability and accuracy over time\n• Conduct thorough model testing, validation, and monitoring to ensure accuracy and stability\n• Stay current with the latest advancements in machine learning, artificial intelligence, and cloud technologies",
+          "apply_link": "https://jobs.gem.com/up-labs/am9icG9zdDqCrchqLqi2VdbP6aQlGjvy?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "AI Engineer, Remote Job",
+          "company": "Nava",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "24 days ago",
+          "description": "Who We Are\n\nNava is on a mission to #fixhealthcare. Nearly 160M Americans rely on their employers for healthcare — yet the system is broken, bloated, and dominated by incumbents who resist change. Nava fuses deep benefits expertise with cutting-edge technology to deliver a modern, transparent, and affordable healthcare experience.\n\nFounded by seasoned entrepreneurs and backed by leading investors, Nava is one of the fastest-growing benefits brokerages in the country. We’re the first to combine brokerage know-how with proprietary tech like HQ: our AI-powered benefits platform, designed to help HR teams take control of renewals, simplify strategy, eliminate spreadsheet chaos, and empower employees to navigate their benefits with ease.\n\nIn a $50B industry hungry for change, Nava is built to win — lowering costs for employers, delighting employees, and reshaping how healthcare works for millions of Americans.\n🧠 Key Responsibilities:\n• Work with product, engineering, and design to identify customer and team pain points and build generative AI solutions using software engineering best practices\n• Work across the full stack - frontend, backend, and infrastructure - integrating AI capabilities directly into applications\n• Build intelligent search and retrieval systems that help users find relevant information quickly\n• Design effective interactions with foundation models (GPT-4, Claude, Gemini) to achieve reliable behaviors\n• Ship AI-powered features with the same reliability and performance standards as any other application components\n\n🖊️ Preferred Experience:\n• 5+ years developing modern full-stack web applications on client- and server- side web applications with Python and JavaScript/TypeScript.\n• Hands-on experience building applications with foundation models through direct API integration\n• Proven ability to work with product, engineering, and design teams to identify user problems and translate them into technical solutions, leading the initiative for how to build delightful AI (generative) solutions\n• Comfortable working across the full application stack\n• Strong communication skills for working with cross-functional teams that are not on the technology side of the business\n• An understanding of how to use tool calling, multi agents, etc. and some excitement about MCPs\n• Working experience with Machine Learning (PyTorch, scikit-learn), training/deploying models with proprietary or Open Source models\n\n☄️ Our Tech Stack:\n• Frontend: React / Vite / Next.js\n• Backend: Node / Nest.js / Express.js\n• API: REST / Graphql\n• AI: OpenAI / Anthropic / different AI platforms, Langfuse\n• Database: Postgres\n• Data Platforms: Salesforce, Airbyte, Dagster, Parabola, DBT\n• Infrastructure: AWS\n• Dev AI assistants: GitHub Copilot, Cursor, Claude Code\n\nWorking at Nava\n\nAs a remote-first company, Nava is committed to building a dynamic and inclusive culture where you have the autonomy to thrive. You’ll be supported by cutting-edge technology, a collaborative team, and a shared mission to revolutionize healthcare.\nBenefits\n• Health & Wellness: Medical insurance, including a $0 premium HDHP plan for individuals, Dental, Vision, Telehealth and Virtual Primary Care Visits, OneMedical membership, Wellhub, and a $50 monthly benefit to improve your mental or physical health.\n• Financial Support: Stock options, 401(k) with a $2,000 match, FSA, HSA, and access to Origin Financial.\n• Work-Life: Flexible PTO, 12 weeks of paid parental leave with 2 weeks of transition time, $50 monthly connectivity reimbursement, and company-paid short-term disability, long-term disability, and life insurance, with additional voluntary benefits like supplemental life, AD&D, hospital indemnity, accident, and critical illness coverage.\n• Professional Support: $1,000 home office setup stipend and access to an Employee Assistance Program (EAP)\n\nCandidates from all backgrounds are encouraged to apply. We believe that solving America's healthcare problem requires leveraging America's greatest strength: our diversity. Healthcare affects everyone – and a team that includes people from all backgrounds and walks of life will be more effective at driving change than a homogeneous one. We are excited to build that kind of team at Nava.",
+          "apply_link": "https://dynamitejobs.com/company/nava2/remote-job/ai-engineer?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "Senior AI Engineer (Remote)",
+          "company": "Orbital Career",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "Recent",
+          "description": "About the position\n\nSenior AI Engineer (Remote) Working with our business partners to create, improve and sustain industry and infrastructure. Orbital Engineering has been driven by this core purpose for more than 50 years - energizing Orbital team members and helping our clients solve challenging and complex problems with innovative engineering, inspection, and construction solutions. Orbital team members are guided by the fundamental beliefs of building trusted relationships, personal accountability, innovation, and excellence in everything we do. Orbital is looking for others to join our team to continue activating our purpose and embrace our values. Orbital Engineering is seeking a talented and motivated Senior AI Engineer with expertise in agentic systems, LLMs, and SLMs to join our dynamic team and contribute to the development of next-generation AI applications. This is a fully remote position within the United States. This role will focus on designing and implementing custom agentic workflows that enable autonomous reasoning, decision-making, and multi-step execution across internal and external systems. You will play a key role in architecting intelligent agents capable of orchestrating tools, integrating with operational processes, and adapting to real-world environments. The ideal candidate has hands-on experience building or deploying agent-based systems, a strong foundation in modern AI pipelines, and the ability to work collaboratively with engineering, operations, and product teams to develop practical, scalable, workflow-driven solutions.\n\nResponsibilities\n• Algorithm Development: Architect, develop, and implement custom agentic workflows that enable autonomous reasoning, task execution, and decision-making across internal and external systems.\n• Tool and API Integration: Lead efforts in object detection, recognition, and tracking, utilizing state-of-the-art techniques to achieve superior performance.\n• Memory and Context Management: Develop and optimize long-term and short-term memory systems, retrieval strategies, and state management for persistent agent behavior.\n• Model Application and Tuning: Apply, fine-tune, and optimize LLMs, SLMs, and RAGs for task-specific workflows, using frameworks such as LangChain, AWS Bedrock Agents, or equivalent.\n• Performance Optimization: Improve agent reliability, response evaluation, latency, and reasoning accuracy through iterative testing, reinforcement, or structured feedback loops.\n• Collaboration: Collaborate closely with software engineers, data scientists, and product managers to integrate computer vision solutions into products and applications.\n• Testing and Evaluation: Develop and implement testing protocols to evaluate the performance, robustness, and reliability of computer vision models in diverse environments.\n• Documentation: Maintain thorough documentation of computer vision models, algorithms, and implementations for knowledge transfer and future development.\n\nRequirements\n• Education: Bachelor's/Master's/Ph.D. in Computer Science, Computer Vision, or a related field.\n• Experience: Minimum of five years of experience designing or deploying AI systems, with hands-on examples of agentic frameworks, LLM-based workflows, or automation pipelines.\n• Programming Skills: Proficient in programming languages such as Python, and experience with relevant libraries and frameworks (e.g., OpenCV).\n• LLM Knowledge: Strong understanding of prompting, fine-tuning, retrieval-augmented generation (RAG), evaluation methods, and deployment best practices.\n• Problem-Solving Skills: Ability to analyze complex AI Agent challenges and propose innovative solutions.\n• Proficient in Python, and modern workflow libraries (e.g. LangChain, FastAPI, PyTorch, Transformers).\n• Team Player: Excellent collaboration and communication skills to work effectively in a cross-functional team environment.\n• Adaptability: Ability to adapt to evolving technologies and contribute to a fast-paced, dynamic work environment.\n• Communication: Candidate must be fluent in the English language and able to communicate complex concepts with business leader\n\nNice-to-haves\n• Experience with computer vision\n• Speech-to-text / text-to-speech\n• Multimodal experience.\n\nBenefits\n• A commitment to excellence and hard work will be rewarded with a competitive salary, career advancement opportunities, and an excellent benefits package including medical, dental, vision, prescription drug, 401(k), and supplemental insurance.\n\n--- HIGHLIGHTS ---\nQualifications:\n• The ideal candidate has hands-on experience building or deploying agent-based systems, a strong foundation in modern AI pipelines, and the ability to work collaboratively with engineering, operations, and product teams to develop practical, scalable, workflow-driven solutions\n• Education: Bachelor's/Master's/Ph.D. in Computer Science, Computer Vision, or a related field\n• Experience: Minimum of five years of experience designing or deploying AI systems, with hands-on examples of agentic frameworks, LLM-based workflows, or automation pipelines\n• Programming Skills: Proficient in programming languages such as Python, and experience with relevant libraries and frameworks (e.g., OpenCV)\n• LLM Knowledge: Strong understanding of prompting, fine-tuning, retrieval-augmented generation (RAG), evaluation methods, and deployment best practices\n• Problem-Solving Skills: Ability to analyze complex AI Agent challenges and propose innovative solutions\n• Proficient in Python, and modern workflow libraries (e.g. LangChain, FastAPI, PyTorch, Transformers)\n• Team Player: Excellent collaboration and communication skills to work effectively in a cross-functional team environment\n• Adaptability: Ability to adapt to evolving technologies and contribute to a fast-paced, dynamic work environment\n• Communication: Candidate must be fluent in the English language and able to communicate complex concepts with business leader\n• Experience with computer vision\n• Speech-to-text / text-to-speech\n\nBenefits:\n• A commitment to excellence and hard work will be rewarded with a competitive salary, career advancement opportunities, and an excellent benefits package including medical, dental, vision, prescription drug, 401(k), and supplemental insurance\n\nResponsibilities:\n• This role will focus on designing and implementing custom agentic workflows that enable autonomous reasoning, decision-making, and multi-step execution across internal and external systems\n• You will play a key role in architecting intelligent agents capable of orchestrating tools, integrating with operational processes, and adapting to real-world environments\n• Algorithm Development: Architect, develop, and implement custom agentic workflows that enable autonomous reasoning, task execution, and decision-making across internal and external systems\n• Tool and API Integration: Lead efforts in object detection, recognition, and tracking, utilizing state-of-the-art techniques to achieve superior performance\n• Memory and Context Management: Develop and optimize long-term and short-term memory systems, retrieval strategies, and state management for persistent agent behavior\n• Model Application and Tuning: Apply, fine-tune, and optimize LLMs, SLMs, and RAGs for task-specific workflows, using frameworks such as LangChain, AWS Bedrock Agents, or equivalent\n• Performance Optimization: Improve agent reliability, response evaluation, latency, and reasoning accuracy through iterative testing, reinforcement, or structured feedback loops\n• Collaboration: Collaborate closely with software engineers, data scientists, and product managers to integrate computer vision solutions into products and applications\n• Testing and Evaluation: Develop and implement testing protocols to evaluate the performance, robustness, and reliability of computer vision models in diverse environments\n• Documentation: Maintain thorough documentation of computer vision models, algorithms, and implementations for knowledge transfer and future development",
+          "apply_link": "https://www.tealhq.com/job/senior-ai-engineer_7ea1aa8524b454b4f1c2aecbf0e6d57e28d26?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "Remote - AI Engineer : Claude AI Factory Builder",
+          "company": "VAMS Technologies LLC",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "5 days ago",
+          "description": "Only direct W2 candidates, please Claude AI Factory Builder 1. Overview Seeking highly execution-oriented builders to design, develop, and deploy AI-enabled tools, agents, and workflows that scale across consulting delivery. This contractor role focuses on shipping working artifacts, iterating quickly, and operating effectively in ambiguous environments. 2.\n\nEngagement Details Role Type: Contractor Location: Flexible (Remote preferably from Dallas, TX or Austin, TX) Start Date: ASAP Initial Duration: 6–12 months (extendable based on performance) 3. Role Summary The AI Factory Builder will break apart real consulting workflows, identify leverage points for automation or augmentation, and build AI-powered solutions, including Claude Code-based agents and other GenAI tools. Success is measured by shipped assets, adoption, and measurable delivery impact. 4.\n\nRequired Profile Characteristics: Demonstrated Builders Tangible examples of shipped AI-enabled tools End-to-end ownership (problem ? build ? deploy ? iterate) Evidence of adoption or measurable impact Applied GenAI Experience Hands-on experience with Claude / Markdown-based development Experience building agents, workflows, or automation tools Comfort experimenting with emerging AI tooling Product with Execution Hybrid Ability to translate ambiguous business challenges into concrete builds Comfort operating without rigid requirements Bias toward experimentation over documentation Ideal candidate : Demonstrated execution and shipped artifacts Applied GenAI / agentic development experience Product mindset and systems thinking Ambiguity tolerance and independence Communication clarity Only direct W2 candidates, please\n\n--- HIGHLIGHTS ---\nQualifications:\n• iterate) Evidence of adoption or measurable impact Applied GenAI Experience Hands-on experience with Claude / Markdown-based development Experience building agents, workflows, or automation tools Comfort experimenting with emerging AI tooling Product with Execution Hybrid Ability to translate ambiguous business challenges into concrete builds Comfort operating without rigid requirements Bias toward experimentation over documentation Ideal candidate : Demonstrated execution and shipped artifacts Applied GenAI / agentic development experience Product mindset and systems thinking Ambiguity tolerance and independence Communication clarity Only direct W2 candidates, please\n\nResponsibilities:\n• Overview Seeking highly execution-oriented builders to design, develop, and deploy AI-enabled tools, agents, and workflows that scale across consulting delivery\n• This contractor role focuses on shipping working artifacts, iterating quickly, and operating effectively in ambiguous environments\n• Engagement Details Role Type: Contractor Location: Flexible (Remote preferably from Dallas, TX or Austin, TX) Start Date: ASAP Initial Duration: 6–12 months (extendable based on performance) 3\n• Role Summary The AI Factory Builder will break apart real consulting workflows, identify leverage points for automation or augmentation, and build AI-powered solutions, including Claude Code-based agents and other GenAI tools\n• Success is measured by shipped assets, adoption, and measurable delivery impact",
+          "apply_link": "https://www.indeed.com/viewjob?jk=0d8e07d711c7a833&utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "AI Engineer, Applied ML",
+          "company": "Perplexity",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "Recent",
+          "description": "Perplexity is looking for an Applied ML Engineer to design, build, and iterate on cutting-edge AI models powering our core experience. As an expert in machine learning and artificial intelligence, you will develop scalable and impactful solutions for user personalization, query understanding, and content discovery - fulfilling the curiosity of millions of users across the globe.\n\nKey Responsibilities\n• Apply state-of-the-art ML and LLM techniques to solve problems spanning:\n• Personalization (LLM memory, context summarization, retrieval and ranking);\n• Query Understanding (intent modeling, rewriting, agentic decomposition);\n• Content Discovery (feed ranking and surfacing)\n• Rigorously evaluate LLM/ML models with both offline and online techniques, designing experiments and metrics that provide deep insight into quality and impact.\n• Own the entire model lifecycle from research to production: data analysis, modeling, evaluation, offline/online A/B testing, and iterative improvement.\n• Collaborate cross-functionally with engineers, PMs, data scientists, and designers to ensure our AI drives meaningful product improvements.\n• Stay at the forefront of ML/AI innovation by evaluating and incorporating emerging research and algorithms into the product lifecycle.\n\nPreferred Qualifications\n• 5+ years experience building and shipping robust ML/AI models for large-scale, user-facing or data-driven products.\n• Deep expertise in deep learning (PyTorch, TensorFlow, JAX), LLMs, information retrieval, content summarization, recommendation systems, NLP, and/or ranking.\n• Strong software engineering skills (Python, production-quality codebases, collaborative development).\n• In-depth experience with the full ML lifecycle: data analysis, feature engineering, iterative model development, rigorous evaluation, and ongoing monitoring/improvement.\n• Proven collaborator and communicator; excels in high-velocity, cross-functional teams.\n• Curious, driven by end-user/product impact, and passionate about advancing the state of applied ML and AI.\n• BS, MS, or PhD in Computer Science, Engineering, or related field (or equivalent experience).\n\nBonus Points For\n• Experience with LLM prompt engineering, Retrieval-augmented generation (RAG) based systems.\n• Experience in large scale user-centric and content-centric personalization challenges (user modeling, retrieval, content ranking, etc).\n• Open-source or published contributions in ML, NLP, IR, or relevant research fields.",
+          "apply_link": "https://dailyremote.com/remote-job/ai-engineer-applied-ml-4205769?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "AI Engineering Lead at Aios Medical — Remote, $80k-$120k/year inc equity",
+          "company": "Aios Medical",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "Recent",
+          "description": "About Aios Medical\n\nOur overarching mission is to accelerate the mass-market adoption of consumer biotech products so every human can live at least 100 healthy years. Our immediate focus is excess bodyweight. We are increasing the accessibility of GLP-1 medications to accelerate their take-up to help solve obesity worldwide.\n\nTo do that, we’re building an AI-powered clinical operating system: ClinicOS. ClinicOS makes it effortless for consumer brands to easily offer direct-to-patient healthcare, globally. We work with external Brand Partners, as well as using this infrastructure to scale our own internal consumer healthcare brands.\n\nSince we launched Fella Health in the US in June 2021, Fella has positioned itself as no-nonsense weight loss for busy bigger guys. Today, we operate multiple brands across the US & UK — our two biggest are Fella Health (US & UK) & Bolt Pharmacy (UK).\n\nOur infrastructure will have served 100 million patients worldwide by 2035. We’ll then use that direct-to-patient infrastructure to serve next-gen biotech products at-scale to increase the proportion of humans living at least 100 healthy years.\n\nIn so doing, we’ll become the world’s first trillion dollar healthcare company.\n\nHow far along are we?\n\nWe’ve grown >2000x since Aug 2021, >200x since Aug 2022, >20x since Aug 2023. We’re >$50M/yr revenue. We’ve been cashflow positive since June 2023. We’re >10,000 customers with high NPS.\n\nWe’re a young startup and we’re just getting started. This is still Day 1 and all our work is ahead of us.\n\nWe're backed by top healthcare & consumer investors:\n• Y Combinator\n• Global Founders Capital — backed Facebook, Slack, LinkedIn, Revolut, Rocket Internet\n• AngelList Early Stage Fund (backed by Naval Ravikant)\n• BrandProject (venture-builder behind 2 unicorns)\n• The founders of Indeed, Curative (unicorn), Alan (unicorn), Kaia Health (>$300mil valuation), Vouch Insurance (>$500mil valuation), Not Boring (Packy McCormick)\n\nYou can read more about working with us here: Working at Aios Medical https://fella.notion.site/working-at-aios-medical\n\nBeing an AI Engineer at Aios Medical\n\nAs AI Engineering Lead at Aios Medical, you'll architect our AI-first future. You'll own the entire AI strategy across our ClinicOS platform, transforming how millions access healthcare through intelligent automation.\n\nYou'll work directly with me, Gzim (our Head of Engineering), our CEO (Richie Cartwright) and the rest of the AI engineering team to build AI systems that deliver world-class healthcare at software scale.\n\nThis role combines deep technical expertise with strategic vision. You'll ship production AI while defining our long-term roadmap. You'll automate clinical workflows, build AI assistants that enhance our providers, and create systems that scale to 100 million patients.\n\nIf you're excited by making healthcare radically more accessible through AI, can build LLM reliable LLM powered apps, and want your work to directly impact people - this role is for you.\n\nThis is a full-time, fully remote role. You must thrive in intense, high-velocity environments. This will be the most impactful work of your career.\n\nKey Responsibilities\n\nYou'll build and lead our AI systems across the entire company. We need someone who can ship production AI while keeping it simple, reliable, and actually useful. You'll work across clinical, growth, and operations - wherever AI can make us 10x better\n• Core AI infrastructure: Build a model-agnostic AI platform that lets us switch between OpenAI, Anthropic, and open-source models seamlessly. Set up robust A/B testing to optimize performance and costs. Create intelligent routing that matches tasks to the right models. Implement comprehensive monitoring and ensure high reliability with proper fallbacks.\n• AI-powered clinical care: Drive AI adoption across our clinical operating system. Find the manual processes that slow us down and automate them intelligently. Create AI assistants that make our clinical team more effective. Measure impact rigorously - every feature must demonstrably improve patient outcomes and operational efficiency.\n• AI-powered growth: Leverage AI to transform our conversion funnel from personalized outreach sequences to AI sales agents that close deals. Source new tools like AI video generation, voice synthesis, and behavioral prediction models and adapt them to our specific needs & infrastructure. Target human-level conversion rates while removing all manual touch-points.\n• Data & experimentation: Be genuinely obsessed with data - it should be your default way of thinking. Study our datasets to identify AI opportunities, build lightweight MVPs in days not months, and run controlled tests with clear KPIs. Create feedback loops that tell us within weeks if something works. Scale winners, kill losers, and always let data drive decisions over intuition.\n\nNeed to Have\n• Have 6+ years of highly relevant experience in software engineering with a focus on AI and machine learning\n• Have strong experience building production applications powered by LLMs. Prompt and context engineering, RAG systems, model fine-tuning and evaluation frameworks.\n• Possess strong programming skills using Typescript and/or Python\n• Have strong experience designing and building modern, customer-facing API’s\n• Are comfortable building user-friendly interfaces using React or similar frameworks\n• Have experience leading engineering team members\n\nNice to Have\n• Experience with AI/ML infrastructure including vector databases, embedding models, and orchestration frameworks\n• Have built evaluation and monitoring systems for LLM applications in production\n• Have experience building large-scale data pipelines and distributed systems\n• Have experience with cloud platforms (AWS) at enterprise scale\n• Have a CS degree or equivalent experience\n• Have open source contributions\n\nOur cultural standards\n\nThese are the core cultural standards to which we hold ourselves & our team-members at Fella:\n\nThese are the core cultural standards to which we hold ourselves & our team-members:\n• Belief in the mission: We will have served 100 million patients by the end of 2035 and we transform the life of most patients who join. We have a lot of work to do. We are obsessed with our patients and are dedicated to the mission.\n• Unwavering integrity: We are at the frontier, so we often live in ambiguity with no trodden path. When we can’t look to others for guidance, we must maintain impeccable ethics and unwavering integrity.\n• Only the paranoid survive: Bad sh*t is coming. By joining us, you’re choosing to sail straight towards the storms with unhesitating conviction. However much we’ve already done, however far we’ve already come — it’s still Day 1 and all our work is ahead of us.\n• If we’re average we fail: We are only interested in “insanely great”, a focus on the quality of our execution that in everyday life would be considered pathological. We have a dedication to excellence and reject incompetence.\n• Commitment to candor: That which can be destroyed by the truth should be. You get full transparency from the company and the company expects full transparency from you. We never say anything about someone that we wouldn’t say to them directly. We give feedback with love and do not need to protect people from fleeting physical sensations.\n• A maniacal sense of urgency: We execute at an intensity that most people think is impossible. Speed is critical and we need things done yesterday. We all work very hard and in such a competitive world there really is no other way to win.\n• Enduring frugality: We are frugal. We hate being wasteful and we are anti-luxury. A culture of cheapness keeps us young. We spend our cash wisely & carefully — in a way that would make our grandmas proud.\n• Bulldozing barriers: The world is malleable and we shape it. We truly believe this and act accordingly. We are relentlessly resourceful and are at the mercy of no-one but ourselves. You’ll be shocked how capable you are and how much you can achieve.\n• Keep your head down: We’re boring people doing exciting work. We don’t chase short-term status — we ignore short-term dopamine hits and focus on what matters. Outsiders will underestimate us and we revel in that.\n• The power of focus: We live in a world of power laws and we cannot overestimate the unimportance of practically everything. Know your One Thing, and nail it.\n\n🎯 _“You just build a f_ing amazing experience. Make each step amazing. Make every decision in the long term interest of the customer. Give the customer massively more value than you take.”*\n\nCompensation & Benefits\n• Compensation: $80k-$120k/year (cash comp + equity)\n• Vacation: generous time-off with a yearly minimum\n• Remote: our team is fully distributed across the world and functions fully remotely\n• Healthcare: comprehensive medical insurance\n• Professional development: budget for books, courses, coaching ($600/yr)\n• Personal wellness: budget for gym, health apps ($600/yr)\n• Equipment: WFH gear provided as needed, inc Macbook (>$1000)\n• What are we missing? We're still early so you get to shape our culture.",
+          "apply_link": "https://www.ycombinator.com/companies/aios-medical/jobs/017Cna8-ai-engineering-lead-at-aios-medical-remote-80k-120k-year-inc-equity?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "Remote - GEN AI Engineer $86/hr Srinivasa Kandi",
+          "company": "VALIANT TECHNOLOGIES LLC",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "Recent",
+          "description": "Role: – GEN AI Engineer\n\nBill Rate: $86/hour C2C\n\nLocation: Remote\n\nDuration: 12+ months/ long-term\n\nInterview Criteria: Telephonic + Skype\n\nDirect Client Requirement\n\nJob Details\n\n· Analytics, AI, machine learning, natural language processing (NLP), natural language understanding (NLU), large language models (LLMs)\n\n· Generative AI prompt engineering and tuning\n\n· Design of model performance metrics and optimization\n\n· Intermediate to Advanced level Python coding\n\n· SQL\n\n· Working knowledge of LLM models like LLaMA 2, Mistral 7B etc.\n\n· Intents, entities, dialogs, actions, and related chat bot concepts are a plus\n\n· Strong ability to learn AI concepts and experiment with new libraries and models for various use cases\n\n· Self-starter with excellent communication skills\n\nNote: If you are interested, please share your updated resume and suggest the best number & time to connect with you. If your resume is shortlisted, one of our IT Recruiter from my team will contact you as soon as possible\n\nSrinivasa Reddy Kandi\n\nClient Delivery Manager\n\nValiant Technologies LLC\n\nEqual Opportunity Employer:\n\nWe are an equal opportunity employer. All aspects of employment including the decision to hire, promote, discipline, or discharge, will be based on merit, competence, performance, and business needs. We do not discriminate based on race, color, religion, marital status, age, national origin, ancestry, physical or mental disability, medical condition, pregnancy, genetic information, gender, sexual orientation, gender identity or expression, national origin, citizenship/ immigration status, veteran status, or any other status protected under federal, state, or local law\n\n--- HIGHLIGHTS ---\nQualifications:\n• Duration: 12+ months/ long-term\n• Intermediate to Advanced level Python coding\n• SQL\n• Working knowledge of LLM models like LLaMA 2, Mistral 7B etc\n• Strong ability to learn AI concepts and experiment with new libraries and models for various use cases\n• Self-starter with excellent communication skills\n\nBenefits:\n• Bill Rate: $86/hour C2C\n\nResponsibilities:\n• Analytics, AI, machine learning, natural language processing (NLP), natural language understanding (NLU), large language models (LLMs)\n• Generative AI prompt engineering and tuning\n• Design of model performance metrics and optimization",
+          "apply_link": "https://www.techfetch.com/job-description/gen-ai-engineer-86-hr-srinivasa-kandi-remote-work-from-home-j3621110?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "Remote AI/ML Software Engineer",
+          "company": "Jobgether",
+          "location": "Remote",
+          "package": "Not Disclosed",
+          "posted_at": "16 days ago",
+          "description": "About the position\n\nThis position is posted by Jobgether on behalf of a partner company. We are currently looking for a Remote AI/ML Software Engineer. In this role, you will design, build, and deploy secure and scalable software and data systems that directly support mission operations and analytics. As a hands-on engineer, you will not only enjoy writing code but also the challenge of solving real-world problems in secure, distributed environments. Your contributions will empower our partner in delivering advanced technology solutions, integrating people and processes to tackle complex challenges effectively. This position is pivotal in advancing the capabilities of mission applications by ensuring reliable and efficient software solutions.\n\nResponsibilities\n• Design and implement APIs, data pipelines, and simulation runtime logic for mission applications.\n• Develop software using modern programming languages such as Java, Python, C++, or TypeScript/Angular.\n• Write clean, testable, and maintainable code following secure coding practices.\n• Build and integrate modular microservices for improved scalability and maintainability.\n• Deploy containerized services using Docker, Kubernetes, and CI/CD pipelines.\n• Implement Infrastructure-as-Code and automation scripts for rapid deployment.\n• Contribute to secure deployments across hybrid or disconnected environments.\n• Develop distributed systems and data integration frameworks using message buses like Kafka or Redis.\n\nRequirements\n• Must be a U.S. citizen and willing to obtain and maintain a security clearance.\n• 6-10+ years of professional software engineering experience.\n• 3+ years of experience with DevSecOps and Zero-Trust processes in DoD environments.\n• Strong full-stack or systems engineering background.\n• Proficiency in one or more programming languages: Java, Python, C++, or TypeScript/Angular.\n• Experience with containerized, cloud-native solutions using Docker and Kubernetes.\n• Complete understanding of distributed systems and message buses.\n• Experience developing or integrating analytics and AI models into production systems.\n\nBenefits\n• Competitive salary and comprehensive benefits package.\n• Flexible remote work environment.\n• Professional development and training opportunities.\n• Contribution to impactful projects in mission-critical areas.\n• Collaborative and supportive team culture.\n\n--- HIGHLIGHTS ---\nQualifications:\n• Must be a U.S. citizen and willing to obtain and maintain a security clearance\n• 6-10+ years of professional software engineering experience\n• 3+ years of experience with DevSecOps and Zero-Trust processes in DoD environments\n• Strong full-stack or systems engineering background\n• Proficiency in one or more programming languages: Java, Python, C++, or TypeScript/Angular\n• Experience with containerized, cloud-native solutions using Docker and Kubernetes\n• Complete understanding of distributed systems and message buses\n• Experience developing or integrating analytics and AI models into production systems\n\nBenefits:\n• Competitive salary and comprehensive benefits package\n• Flexible remote work environment\n• Professional development and training opportunities\n• Contribution to impactful projects in mission-critical areas\n• Collaborative and supportive team culture\n\nResponsibilities:\n• In this role, you will design, build, and deploy secure and scalable software and data systems that directly support mission operations and analytics\n• As a hands-on engineer, you will not only enjoy writing code but also the challenge of solving real-world problems in secure, distributed environments\n• Your contributions will empower our partner in delivering advanced technology solutions, integrating people and processes to tackle complex challenges effectively\n• Design and implement APIs, data pipelines, and simulation runtime logic for mission applications\n• Develop software using modern programming languages such as Java, Python, C++, or TypeScript/Angular\n• Write clean, testable, and maintainable code following secure coding practices\n• Build and integrate modular microservices for improved scalability and maintainability\n• Deploy containerized services using Docker, Kubernetes, and CI/CD pipelines\n• Implement Infrastructure-as-Code and automation scripts for rapid deployment\n• Contribute to secure deployments across hybrid or disconnected environments\n• Develop distributed systems and data integration frameworks using message buses like Kafka or Redis",
+          "apply_link": "https://www.tealhq.com/job/remote-ai-ml-software-engineer_7ea1a36d1a2639b60aa997dda8e94a42cd1ab?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "Remote Machine Learning/AI Engineer",
+          "company": "DS STREAM",
+          "location": "Remote",
+          "package": "PLN 170 an hour",
+          "posted_at": "16 days ago",
+          "description": "We are seeking a skilled AI/ML Engineer to join our team and drive impactful data solutions. You'll handle core data engineering tasks like data clean-up, loading, and access control, while building and maintaining advanced ML models using Azure ML. This is an exciting opportunity to work on real-world projects with cutting-edge tools.\n\nIdeal candidates have direct Azure ML experience, but strong performers from related fields will be considered. If you're passionate about scalable ML solutions and thrive in collaborative environments",
+          "apply_link": "https://nofluffjobs.com/job/remote-machine-learning-ai-engineer-ds-stream-warsaw?utm_campaign=google_jobs_apply&utm_source=google_jobs_apply&utm_medium=organic"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Google_jobs search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google_jobs search": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy file": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a document": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Copy file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c2d98cfd-fbb5-435a-8240-282367108581",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cf499e8fde1cd20634ae3a8df5d99db5af1c33f2bcff9c17a7e87fe800675990"
+  },
+  "id": "j6PCMUYq6DdFy01G",
+  "tags": []
+}
